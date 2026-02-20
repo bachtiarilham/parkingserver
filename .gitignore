@@ -8,6 +8,7 @@
 
 # --- File Hasil Compile (Binary) ---
 *.exe
+*.rsm
 *.dll
 *.dcu
 *.bpl
