@@ -1,0 +1,835 @@
+D:\Workdir\Delphi\ParkServer4\Win64\Debug\ParkServer.exe  (2026-02-18 14:31:41)
+Host=ILHAM User=WIN II CPU=20x12thGenIntel(R)Core(TM)i7-12700F[25MB](x64)*9-6-38658:fffbcbbf8bf3faffa9279c23a407401810c418bc100840 OS=15.0=6.2.9200 Wow64=0 Freq=1000000
+Environment variables=ALLUSERSPROFILE=C:\ProgramData	APPDATA=C:\Users\WIN II\AppData\Roaming	BCB=c:\program files (x86)\embarcadero\studio\22.0	BDS=c:\program files (x86)\embarcadero\studio\22.0	BDSAppDataBaseDir=BDS	BDSBIN=c:\program files (x86)\embarcadero\studio\22.0\bin	BDSCatalogRepository=C:\Users\WIN II\Documents\Embarcadero\Studio\22.0\CatalogRepository	BDSCatalogRepositoryAllUsers=C:\Users\Public\Documents\Embarcadero\Studio\22.0\CatalogRepository	BDSCOMMONDIR=C:\Users\Public\Documents\Embarcadero\Studio\22.0	BDSINCLUDE=c:\program files (x86)\embarcadero\studio\22.0\include	BDSLIB=c:\program files (x86)\embarcadero\studio\22.0\lib	BDSPLATFORMSDKSDIR=C:\Users\WIN II\Documents\Embarcadero\Studio\SDKs	BDSPROFILESDIR=C:\Users\WIN II\Documents\Embarcadero\Studio\Profiles	BDSPROJECTSDIR=D:\Workdir\temp	BDSUSERDIR=C:\Users\WIN II\Documents\Embarcadero\Studio\22.0	ChocolateyInstall=C:\ProgramData\chocolatey	ChocolateyLastPathUpdate=134124251753059334	CommonProgramFiles=C:\Program Files\Common Files	CommonProgramFiles(x86)=C:\Program Files (x86)\Common Files	CommonProgramW6432=C:\Program Files\Common Files	COMPUTERNAME=ILHAM	ComSpec=C:\WINDOWS\system32\cmd.exe	DELPHI=c:\program files (x86)\embarcadero\studio\22.0	DEMOSDIR=C:\Users\Public\Documents\Embarcadero\Studio\22.0\Samples	DriverData=C:\Windows\System32\Drivers\DriverData	EFC_16324_1262719628=1	EFC_16324_1592913036=1	EFC_16324_2283032206=1	EFC_16324_2775293581=1	EFC_16324_3789132940=1	FPS_BROWSER_APP_PROFILE_STRING=Internet Explorer	FPS_BROWSER_USER_PROFILE_STRING=Default	GOPATH=C:\Users\WIN II\go	HOMEDRIVE=C:	HOMEPATH=\Users\WIN II	IBREDISTDIR=C:\Users\Public\Documents\Embarcadero\InterBase\redist\InterBase2020	IB_PROTOCOL=gds_db	InterBase=c:\program files (x86)\embarcadero\studio\22.0\InterBase2020	LOCALAPPDATA=C:\Users\WIN II\AppData\Local	LOGONSERVER=\\ILHAM	NUMBER_OF_PROCESSORS=20	OneDrive=C:\Users\WIN II\OneDrive	OS=Windows_NT	Path=C:\Users\Public\Documents\Embarcadero\InterBase\redist\InterBase2020\IDE_spoof;C:\Users\Public\Documents\Embarcadero\InterBase\redist\InterBase2020\IDE_spoof;C:\Program Files\Eclipse Adoptium\jdk-11.0.15.10-hotspot\bin;C:\Program Files (x86)\Embarcadero\Studio\22.0\bin;C:\Users\Public\Documents\Embarcadero\Studio\22.0\Bpl;C:\Program Files (x86)\Embarcadero\Studio\22.0\bin64;C:\Users\Public\Documents\Embarcadero\Studio\22.0\Bpl\Win64;C:\Python314\Scripts\;C:\Python314\;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files\NVIDIA Corporation\NVIDIA App\NvDLISR;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;D:\App\Git\cmd;D:\App\nodejs\;C:\ProgramData\chocolatey\bin;C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit\;C:\Program Files (x86)\MariaDB\MariaDB Connector C\lib\;C:\Program Files (x86)\MariaDB\MariaDB Connector C\lib\plugin\;C:\Program Files\TortoiseGit\bin;C:\Program Files\Go\bin;C:\xampp\php;C:\ProgramData\ComposerSetup\bin;C:\Users\WIN II\AppData\Local\Microsoft\WindowsApps;D:\App\Microsoft VS Code\bin;C:\Users\WIN II\AppData\Roaming\npm;C:\Users\WIN II\AppData\Local\GitHubDesktop\bin;C:\Users\WIN II\go\bin;C:\Users\WIN II\AppData\Roaming\Composer\vendor\bin	PATHEXT=.COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC;.PY;.PYW	PROCESSOR_ARCHITECTURE=AMD64	PROCESSOR_IDENTIFIER=Intel64 Family 6 Model 151 Stepping 2, GenuineIntel	PROCESSOR_LEVEL=6	PROCESSOR_REVISION=9702	ProductVersion=22.0	ProgramData=C:\ProgramData	ProgramFiles=C:\Program Files	ProgramFiles(x86)=C:\Program Files (x86)	ProgramW6432=C:\Program Files	PSModulePath=C:\Program Files\WindowsPowerShell\Modules;C:\WINDOWS\system32\WindowsPowerShell\v1.0\Modules	PUBLIC=C:\Users\Public	SESSIONNAME=Console	SystemDrive=C:	SystemRoot=C:\WINDOWS	TEMP=C:\Users\WINII~1\AppData\Local\Temp	TMP=C:\Users\WINII~1\AppData\Local\Temp	USERDOMAIN=ILHAM	USERDOMAIN_ROAMINGPROFILE=ILHAM	USERNAME=WIN II	USERPROFILE=C:\Users\WIN II	VBOX_MSI_INSTALL_PATH=C:\Program Files\Oracle\VirtualBox\	windir=C:\WINDOWS
+TSynLog 2.4.13705 2026-02-18T14:31:44
+
+20260218 15250650  B rotat ParkServer 2026-02-18 15:25:03 TSynLog 2.4.13705 {20 1.91 1.49 2 9.1GB/15.8GB 23f00f01}
+20260218 15250652  B info  SetThreadName 34 1eb8 7864=BlueMarlin
+20260218 15250652  B info  mormot.net.async.THttpAsyncConnections(0186d6deccc0) Execute: State=esBinding
+20260218 15250647  ! info  SetThreadName 1 4f80 20352=Main
+20260218 15250647  ! info  Queue HTTP Server started
+20260218 15250652  B trace mormot.net.sock.TCrtSocket(0186d723f460) bind(0.0.0.0:8080) sock=1040 
+20260218 15250652  B info  mormot.net.async.THttpAsyncConnections(0186d6deccc0) Execute: State=esRunning
+20260218 15250655  C info  SetThreadName 35 2da8 11688=BlueMarlin
+20260218 15250655  C trace mormot.net.async.THttpAsyncServer(0186d6df48b0) WaitStarted done
+20260218 15250655  C trace mormot.net.async.THttpAsyncServer(0186d6df48b0) Execute: main loop
+20260218 15263218  7 info  SetThreadName 23 1c5c 7260=R20:BlueMarlin
+20260218 15263218  7 EXC   EJOSEException {Message:"Key is too short (144bit), expected (256bit)"} [R20:BlueMarlin] at 01195537  {20 1.91 1.49 2 9GB/15.8GB 23f00f01}
+20260219 11482724  ! rotat ParkServer 2026-02-19 11:48:24 TSynLog 2.4.13705 {20 4.70 2.29 12.2GB/15.8GB 20.9GB/25.8GB 23f00f01}
+20260219 11482727  ! info  SetThreadName 1 1e10 7696=Main
+20260219 11482727  ! info  Queue HTTP Server started
+20260219 11482722  B info  SetThreadName 34 328c 12940=BlueMarlin
+20260219 11482722  B info  mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) Execute: State=esBinding
+20260219 11482727  B trace mormot.net.sock.TCrtSocket(02d5ae93f460) bind(0.0.0.0:8080) sock=1028 
+20260219 11482727  B info  mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) Execute: State=esRunning
+20260219 11482730  C info  SetThreadName 35 4058 16472=BlueMarlin
+20260219 11482730  C trace mormot.net.async.THttpAsyncServer(02d5ae4f48b0) WaitStarted done
+20260219 11482732  C trace mormot.net.async.THttpAsyncServer(02d5ae4f48b0) Execute: main loop
+20260219 11483204  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=1 free=0 client=0
+20260219 11484143  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=0 free=1 client=0
+20260219 11492725  D info  SetThreadName 36 0604 1540=
+20260219 11492725  D debug 0
+20260219 11494335  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=1 free=0 client=0
+20260219 11500247  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=0 free=1 client=0
+20260219 11502725  D debug 0
+20260219 11512726  D debug 0
+20260219 11521025  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=2 free=0 client=0
+20260219 11522000  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=0 free=2 client=0
+20260219 11522726  D debug 0
+20260219 11532726  D debug 0
+20260219 11535020  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=1 free=0 client=0
+20260219 11535960  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=0 free=1 client=0
+20260219 11542623  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=2 free=0 client=0
+20260219 11542727  D debug 0
+20260219 11542955  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=1 free=0 client=1
+20260219 11543558  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=0 free=1 client=1
+20260219 11543961  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=2 free=0 client=0
+20260219 11545023  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=0 free=2 client=0
+20260219 11552727  D debug 0
+20260219 11562727  D debug 0
+20260219 11572728  D debug 0
+20260219 11582729  D debug 0
+20260219 11592729  D debug 0
+20260219 12002729  D debug 0
+20260219 12012729  D debug 0
+20260219 12022730  D debug 0
+20260219 12032731  D debug 0
+20260219 12042155  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=1 free=0 client=4
+20260219 12042731  D debug 0
+20260219 12043103  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=2 free=0 client=3
+20260219 12043204  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=1 free=1 client=3
+20260219 12044011  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=0 free=1 client=3
+20260219 12044345  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=1 free=0 client=2
+20260219 12045322  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=0 free=1 client=2
+20260219 12052731  D debug 0
+20260219 12061958  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=1 free=0 client=1
+20260219 12062732  D debug 0
+20260219 12062934  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=0 free=1 client=1
+20260219 12072733  D debug 0
+20260219 12073227  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=1 free=0 client=0
+20260219 12074236  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=0 free=1 client=0
+20260219 12082733  D debug 0
+20260219 12092734  D debug 0
+20260219 12102734  D debug 0
+20260219 12112734  D debug 0
+20260219 12122735  D debug 0
+20260219 12132736  D debug 0
+20260219 12142736  D debug 0
+20260219 12152736  D debug 0
+20260219 12162736  D debug 0
+20260219 12172737  D debug 0
+20260219 12182737  D debug 0
+20260219 12192738  D debug 0
+20260219 12202738  D debug 0
+20260219 12212739  D debug 0
+20260219 12222740  D debug 0
+20260219 12232740  D debug 0
+20260219 12242741  D debug 0
+20260219 12252741  D debug 0
+20260219 12262742  D debug 0
+20260219 12272742  D debug 0
+20260219 12282743  D debug 0
+20260219 12292743  D debug 0
+20260219 12302744  D debug 0
+20260219 12312745  D debug 0
+20260219 12322745  D debug 0
+20260219 12332746  D debug 0
+20260219 12342746  D debug 0
+20260219 12352747  D debug 0
+20260219 12362748  D debug 0
+20260219 12372748  D debug 0
+20260219 12382749  D debug 0
+20260219 12392749  D debug 0
+20260219 12402750  D debug 0
+20260219 12412750  D debug 0
+20260219 12422751  D debug 0
+20260219 12432751  D debug 0
+20260219 12442752  D debug 0
+20260219 12452752  D debug 0
+20260219 12462752  D debug 0
+20260219 12472753  D debug 0
+20260219 12482754  D debug 0
+20260219 12492755  D debug 0
+20260219 12502756  D debug 0
+20260219 12512757  D debug 0
+20260219 12522757  D debug 0
+20260219 12532758  D debug 0
+20260219 12542759  D debug 0
+20260219 12552759  D debug 0
+20260219 12562759  D debug 0
+20260219 12572759  D debug 0
+20260219 12582760  D debug 0
+20260219 12592760  D debug 0
+20260219 13002761  D debug 0
+20260219 13012761  D debug 0
+20260219 13022761  D debug 0
+20260219 13032762  D debug 0
+20260219 13042800  D debug 0
+20260219 13052801  D debug 0
+20260219 13062801  D debug 0
+20260219 13072802  D debug 0
+20260219 13082803  D debug 0
+20260219 13092803  D debug 0
+20260219 13102804  D debug 0
+20260219 13112805  D debug 0
+20260219 13122805  D debug 0
+20260219 13132805  D debug 0
+20260219 13142806  D debug 0
+20260219 13152807  D debug 0
+20260219 13162807  D debug 0
+20260219 13172807  D debug 0
+20260219 13182808  D debug 0
+20260219 13192808  D debug 0
+20260219 13202809  D debug 0
+20260219 13212810  D debug 0
+20260219 13222811  D debug 0
+20260219 13232811  D debug 0
+20260219 13242812  D debug 0
+20260219 13252812  D debug 0
+20260219 13262813  D debug 0
+20260219 13272813  D debug 0
+20260219 13282813  D debug 0
+20260219 13292814  D debug 0
+20260219 13302815  D debug 0
+20260219 13312816  D debug 0
+20260219 13322816  D debug 0
+20260219 13332816  D debug 0
+20260219 13342816  D debug 0
+20260219 13352817  D debug 0
+20260219 13362818  D debug 0
+20260219 13372818  D debug 0
+20260219 13382818  D debug 0
+20260219 13392819  D debug 0
+20260219 13402819  D debug 0
+20260219 13412820  D debug 0
+20260219 13422820  D debug 0
+20260219 13432821  D debug 0
+20260219 13442821  D debug 0
+20260219 13452821  D debug 0
+20260219 13462822  D debug 0
+20260219 13472823  D debug 0
+20260219 13482823  D debug 0
+20260219 13492824  D debug 0
+20260219 13502825  D debug 0
+20260219 13512826  D debug 0
+20260219 13522826  D debug 0
+20260219 13532826  D debug 0
+20260219 13542827  D debug 0
+20260219 13552827  D debug 0
+20260219 13562827  D debug 0
+20260219 13572828  D debug 0
+20260219 13582829  D debug 0
+20260219 13592829  D debug 0
+20260219 14002830  D debug 0
+20260219 14012830  D debug 0
+20260219 14022831  D debug 0
+20260219 14032831  D debug 0
+20260219 14042832  D debug 0
+20260219 14052833  D debug 0
+20260219 14062833  D debug 0
+20260219 14072834  D debug 0
+20260219 14082835  D debug 0
+20260219 14092835  D debug 0
+20260219 14102836  D debug 0
+20260219 14112837  D debug 0
+20260219 14122837  D debug 0
+20260219 14132837  D debug 0
+20260219 14142838  D debug 0
+20260219 14152838  D debug 0
+20260219 14162839  D debug 0
+20260219 14172840  D debug 0
+20260219 14182840  D debug 0
+20260219 14192840  D debug 0
+20260219 14202841  D debug 0
+20260219 14203913  C trace mormot.net.async.THttpAsyncConnections(02d5ae4eccc0) DoGC #1=0 #2=1 free=0 client=0
+20260219 15373115  B rotat ParkServer 2026-02-19 15:37:28 TSynLog 2.4.13705 {20 3.71 2.06 12.6GB/15.8GB 23f00f01}
+20260219 15373118  B info  SetThreadName 34 31b0 12720=BlueMarlin
+20260219 15373118  B info  mormot.net.async.THttpAsyncConnections(01bc99b1ccc0) Execute: State=esBinding
+20260219 15373115  ! info  SetThreadName 1 48c0 18624=Main
+20260219 15373115  ! info  Queue HTTP Server started
+20260219 15373118  B trace mormot.net.sock.TCrtSocket(01bc99f6f460) bind(0.0.0.0:8080) sock=1056 
+20260219 15373118  B info  mormot.net.async.THttpAsyncConnections(01bc99b1ccc0) Execute: State=esRunning
+20260219 15373120  C info  SetThreadName 35 0dc8 3528=BlueMarlin
+20260219 15373120  C trace mormot.net.async.THttpAsyncServer(01bc99b248b0) WaitStarted done
+20260219 15373123  C trace mormot.net.async.THttpAsyncServer(01bc99b248b0) Execute: main loop
+20260219 15383118  D info  SetThreadName 36 09e4 2532=
+20260219 15383118  D debug 0
+20260219 15393118  D debug 0
+20260219 15403119  D debug 0
+20260219 15413120  D debug 0
+20260219 15423120  D debug 0
+20260219 15433120  D debug 0
+20260219 15443121  D debug 0
+20260219 15453121  D debug 0
+20260219 15463121  D debug 0
+20260219 15473122  D debug 0
+20260219 15483122  D debug 0
+20260219 15493123  D debug 0
+20260219 15503123  D debug 0
+20260219 15513123  D debug 0
+20260219 15523124  D debug 0
+20260219 15533124  D debug 0
+20260219 15543124  D debug 0
+20260219 15553124  D debug 0
+20260219 15563125  D debug 0
+20260219 15573126  D debug 0
+20260219 15574238  C trace mormot.net.async.THttpAsyncConnections(01bc99b1ccc0) DoGC #1=0 #2=1 free=0 client=3
+20260219 15575216  C trace mormot.net.async.THttpAsyncConnections(01bc99b1ccc0) DoGC #1=0 #2=0 free=1 client=3
+20260219 15582248  C trace mormot.net.async.THttpAsyncConnections(01bc99b1ccc0) DoGC #1=0 #2=1 free=0 client=3
+20260219 15583126  D debug 0
+20260219 15593127  D debug 0
+20260219 16003127  D debug 0
+20260219 16013128  D debug 0
+20260219 16023128  D debug 0
+20260219 16032206  C trace mormot.net.async.THttpAsyncConnections(01bc99b1ccc0) DoGC #1=0 #2=0 free=1 client=3
+20260219 16032539  C trace mormot.net.async.THttpAsyncConnections(01bc99b1ccc0) DoGC #1=0 #2=1 free=0 client=2
+20260219 16033128  D debug 0
+20260219 16033515  C trace mormot.net.async.THttpAsyncConnections(01bc99b1ccc0) DoGC #1=0 #2=0 free=1 client=2
+20260219 16043129  D debug 0
+20260219 16053129  D debug 0
+20260219 16063129  D debug 0
+20260219 16073130  D debug 0
+20260219 16083130  D debug 0
+20260219 16093130  D debug 0
+20260219 16103130  D debug 0
+20260219 16113131  D debug 0
+20260219 16123132  D debug 0
+20260219 16133133  D debug 0
+20260219 16143133  D debug 0
+20260219 16153133  D debug 0
+20260219 16163133  D debug 0
+20260219 16173134  D debug 0
+20260219 16183134  D debug 0
+20260219 16193135  D debug 0
+20260219 16203136  D debug 0
+20260219 16213136  D debug 0
+20260219 16223137  D debug 0
+20260219 16233137  D debug 0
+20260219 16243138  D debug 0
+20260219 16253139  D debug 0
+20260219 16263140  D debug 0
+20260219 16273141  D debug 0
+20260219 16283141  D debug 0
+20260219 16293142  D debug 0
+20260219 16303142  D debug 0
+20260219 16313143  D debug 0
+20260219 16323144  D debug 0
+20260219 16333144  D debug 0
+20260219 16343144  D debug 0
+20260219 16353145  D debug 0
+20260219 16363145  D debug 0
+20260219 16373146  D debug 0
+20260219 16383147  D debug 0
+20260219 16393147  D debug 0
+20260219 16403147  D debug 0
+20260219 16413148  D debug 0
+20260219 16423148  D debug 0
+20260219 16433149  D debug 0
+20260219 16443150  D debug 0
+20260219 16453150  D debug 0
+20260219 16463151  D debug 0
+20260219 16473152  D debug 0
+20260219 16483153  D debug 0
+20260219 16493153  D debug 0
+20260219 16503153  D debug 0
+20260219 16513154  D debug 0
+20260219 16523154  D debug 0
+20260219 16533154  D debug 0
+20260219 16543155  D debug 0
+20260219 16553156  D debug 0
+20260219 16563157  D debug 0
+20260219 16573158  D debug 0
+20260219 16583158  D debug 0
+20260219 16593158  D debug 0
+20260219 17003158  D debug 0
+20260219 17013159  D debug 0
+20260219 17023159  D debug 0
+20260219 17033160  D debug 0
+20260219 17043160  D debug 0
+20260219 17053160  D debug 0
+20260219 17063161  D debug 0
+20260219 17073161  D debug 0
+20260219 17083161  D debug 0
+20260219 17093162  D debug 0
+20260219 17103200  D debug 0
+20260219 17113200  D debug 0
+20260219 17123200  D debug 0
+20260219 17133201  D debug 0
+20260219 17143202  D debug 0
+20260219 17153202  D debug 0
+20260219 17163203  D debug 0
+20260219 17173204  D debug 0
+20260219 17183204  D debug 0
+20260219 17193204  D debug 0
+20260219 17203204  D debug 0
+20260219 17213205  D debug 0
+20260219 17223206  D debug 0
+20260219 17233206  D debug 0
+20260219 17243207  D debug 0
+20260219 17253207  D debug 0
+20260219 17263208  D debug 0
+20260219 17273209  D debug 0
+20260219 17283210  D debug 0
+20260219 17293210  D debug 0
+20260219 17303211  D debug 0
+20260219 17313211  D debug 0
+20260219 17323212  D debug 0
+20260219 17333212  D debug 0
+20260219 17343212  D debug 0
+20260219 17353213  D debug 0
+20260219 17363214  D debug 0
+20260219 17373214  D debug 0
+20260219 17383214  D debug 0
+20260219 17393214  D debug 0
+20260219 17403215  D debug 0
+20260219 17413215  D debug 0
+20260219 17423216  D debug 0
+20260219 17433217  D debug 0
+20260219 17443217  D debug 0
+20260219 17453218  D debug 0
+20260219 17463219  D debug 0
+20260219 17473219  D debug 0
+20260219 17483220  D debug 0
+20260219 17493220  D debug 0
+20260219 17503221  D debug 0
+20260219 17513221  D debug 0
+20260219 17523222  D debug 0
+20260219 17533222  D debug 0
+20260219 17543223  D debug 0
+20260219 17553224  D debug 0
+20260219 17563225  D debug 0
+20260219 17573225  D debug 0
+20260219 17583226  D debug 0
+20260219 17593226  D debug 0
+20260219 18003227  D debug 0
+20260219 18013228  D debug 0
+20260219 18023228  D debug 0
+20260219 18033228  D debug 0
+20260219 18043229  D debug 0
+20260219 18053229  D debug 0
+20260219 18063230  D debug 0
+20260219 18073231  D debug 0
+20260219 18083231  D debug 0
+20260219 18093232  D debug 0
+20260219 18103232  D debug 0
+20260219 18113233  D debug 0
+20260219 18123233  D debug 0
+20260219 18133234  D debug 0
+20260219 18143234  D debug 0
+20260219 18153234  D debug 0
+20260219 18163235  D debug 0
+20260219 18173235  D debug 0
+20260219 18183236  D debug 0
+20260219 18193236  D debug 0
+20260219 18203237  D debug 0
+20260219 18213237  D debug 0
+20260219 18223238  D debug 0
+20260219 18233239  D debug 0
+20260219 18243239  D debug 0
+20260219 18253240  D debug 0
+20260219 18263241  D debug 0
+20260219 18273241  D debug 0
+20260219 18283241  D debug 0
+20260219 18293241  D debug 0
+20260219 18303242  D debug 0
+20260219 18313242  D debug 0
+20260219 18323243  D debug 0
+20260219 18333243  D debug 0
+20260219 18343244  D debug 0
+20260219 18353244  D debug 0
+20260219 18363244  D debug 0
+20260219 18373244  D debug 0
+20260219 18383245  D debug 0
+20260219 18393246  D debug 0
+20260219 18403246  D debug 0
+20260219 18413247  D debug 0
+20260219 18423248  D debug 0
+20260219 18433248  D debug 0
+20260219 18443249  D debug 0
+20260219 18453250  D debug 0
+20260219 18463250  D debug 0
+20260219 18473250  D debug 0
+20260219 18483251  D debug 0
+20260219 18493251  D debug 0
+20260219 18503252  D debug 0
+20260219 18513252  D debug 0
+20260219 18523253  D debug 0
+20260219 18533253  D debug 0
+20260219 18543254  D debug 0
+20260219 18553254  D debug 0
+20260219 18563255  D debug 0
+20260219 18573255  D debug 0
+20260219 18583256  D debug 0
+20260219 18593257  D debug 0
+20260219 19003257  D debug 0
+20260219 19013258  D debug 0
+20260219 19023258  D debug 0
+20260219 19033259  D debug 0
+20260219 19043260  D debug 0
+20260219 19053260  D debug 0
+20260219 19063261  D debug 0
+20260219 19073261  D debug 0
+20260219 19083262  D debug 0
+20260219 19093300  D debug 0
+20260219 19103301  D debug 0
+20260219 19113301  D debug 0
+20260219 19123301  D debug 0
+20260219 19133302  D debug 0
+20260219 19143302  D debug 0
+20260219 19153303  D debug 0
+20260219 19163303  D debug 0
+20260219 19173304  D debug 0
+20260219 19183307  D debug 0
+20260219 19193308  D debug 0
+20260219 19203308  D debug 0
+20260219 19213308  D debug 0
+20260219 19223309  D debug 0
+20260219 19233309  D debug 0
+20260219 19243309  D debug 0
+20260219 19253309  D debug 0
+20260219 19263310  D debug 0
+20260219 19273310  D debug 0
+20260219 19283310  D debug 0
+20260219 19293311  D debug 0
+20260219 19303311  D debug 0
+20260219 19313311  D debug 0
+20260219 19323312  D debug 0
+20260219 19333313  D debug 0
+20260219 19343313  D debug 0
+20260219 19353314  D debug 0
+20260219 19363315  D debug 0
+20260219 19373316  D debug 0
+20260219 19383316  D debug 0
+20260219 19393317  D debug 0
+20260219 19403317  D debug 0
+20260219 19413318  D debug 0
+20260219 19423319  D debug 0
+20260219 19433319  D debug 0
+20260219 19443320  D debug 0
+20260219 19453321  D debug 0
+20260219 19463321  D debug 0
+20260219 19473322  D debug 0
+20260219 19483323  D debug 0
+20260219 19493323  D debug 0
+20260219 19503324  D debug 0
+20260219 19513325  D debug 0
+20260219 19523325  D debug 0
+20260219 19533326  D debug 0
+20260219 19543327  D debug 0
+20260219 19553327  D debug 0
+20260219 19563327  D debug 0
+20260219 19573328  D debug 0
+20260219 19583329  D debug 0
+20260219 19593329  D debug 0
+20260219 20003329  D debug 0
+20260219 20013330  D debug 0
+20260219 20023331  D debug 0
+20260219 20033332  D debug 0
+20260219 20043333  D debug 0
+20260219 20053333  D debug 0
+20260219 20063334  D debug 0
+20260219 20073334  D debug 0
+20260219 20083335  D debug 0
+20260219 20093336  D debug 0
+20260219 20103336  D debug 0
+20260219 20113337  D debug 0
+20260219 20123337  D debug 0
+20260219 20133337  D debug 0
+20260219 20143338  D debug 0
+20260219 20153339  D debug 0
+20260219 20163339  D debug 0
+20260219 20173340  D debug 0
+20260219 20183341  D debug 0
+20260219 20193341  D debug 0
+20260219 20203342  D debug 0
+20260219 20213343  D debug 0
+20260219 20223343  D debug 0
+20260219 20233344  D debug 0
+20260219 20243344  D debug 0
+20260219 20253345  D debug 0
+20260219 20263346  D debug 0
+20260219 20273346  D debug 0
+20260219 20283347  D debug 0
+20260219 20293347  D debug 0
+20260219 20303347  D debug 0
+20260219 20313348  D debug 0
+20260219 20323348  D debug 0
+20260219 20333349  D debug 0
+20260219 20343349  D debug 0
+20260219 20353349  D debug 0
+20260219 20363350  D debug 0
+20260219 20373350  D debug 0
+20260219 20383350  D debug 0
+20260219 20393351  D debug 0
+20260219 20403352  D debug 0
+20260219 20413352  D debug 0
+20260219 20423352  D debug 0
+20260219 20433353  D debug 0
+20260219 20443353  D debug 0
+20260219 20453354  D debug 0
+20260219 20463355  D debug 0
+20260219 20473355  D debug 0
+20260219 20483356  D debug 0
+20260219 20493357  D debug 0
+20260219 20503357  D debug 0
+20260219 20513358  D debug 0
+20260219 20523358  D debug 0
+20260219 20533359  D debug 0
+20260219 20543360  D debug 0
+20260219 20553361  D debug 0
+20260219 20563361  D debug 0
+20260219 20573361  D debug 0
+20260219 20583400  D debug 0
+20260219 20593400  D debug 0
+20260219 21003400  D debug 0
+20260219 21013400  D debug 0
+20260219 21023401  D debug 0
+20260219 21033401  D debug 0
+20260219 21043401  D debug 0
+20260219 21053402  D debug 0
+20260219 21063402  D debug 0
+20260219 21073402  D debug 0
+20260219 21083403  D debug 0
+20260219 21093403  D debug 0
+20260219 21103404  D debug 0
+20260219 21113405  D debug 0
+20260219 21123405  D debug 0
+20260219 21133406  D debug 0
+20260219 21143406  D debug 0
+20260219 21153407  D debug 0
+20260219 21163407  D debug 0
+20260219 21173408  D debug 0
+20260219 21183409  D debug 0
+20260219 21193409  D debug 0
+20260219 21203410  D debug 0
+20260219 21213411  D debug 0
+20260219 21223412  D debug 0
+20260219 21233412  D debug 0
+20260219 21243413  D debug 0
+20260219 21253414  D debug 0
+20260219 21263415  D debug 0
+20260219 21273415  D debug 0
+20260219 21283416  D debug 0
+20260219 21293417  D debug 0
+20260219 21303417  D debug 0
+20260219 21313417  D debug 0
+20260219 21323418  D debug 0
+20260219 21333418  D debug 0
+20260219 21343419  D debug 0
+20260219 21353420  D debug 0
+20260219 21363420  D debug 0
+20260219 21373421  D debug 0
+20260219 21383421  D debug 0
+20260219 21393422  D debug 0
+20260219 21403422  D debug 0
+20260219 21413423  D debug 0
+20260219 21423423  D debug 0
+20260219 21433423  D debug 0
+20260219 21443424  D debug 0
+20260219 21453424  D debug 0
+20260219 21463425  D debug 0
+20260219 21473426  D debug 0
+20260219 21483426  D debug 0
+20260219 21493426  D debug 0
+20260219 21503427  D debug 0
+20260219 21513427  D debug 0
+20260219 21523427  D debug 0
+20260219 21533428  D debug 0
+20260219 21543428  D debug 0
+20260219 21553428  D debug 0
+20260219 21563429  D debug 0
+20260219 21573430  D debug 0
+20260219 21583431  D debug 0
+20260219 21593431  D debug 0
+20260219 22003432  D debug 0
+20260219 22013433  D debug 0
+20260219 22023433  D debug 0
+20260219 22033434  D debug 0
+20260219 22043435  D debug 0
+20260219 22053436  D debug 0
+20260219 22063436  D debug 0
+20260219 22073436  D debug 0
+20260219 22083437  D debug 0
+20260219 22093437  D debug 0
+20260219 22103438  D debug 0
+20260219 22113438  D debug 0
+20260219 22123439  D debug 0
+20260219 22133440  D debug 0
+20260219 22143441  D debug 0
+20260219 22153441  D debug 0
+20260219 22163442  D debug 0
+20260219 22173442  D debug 0
+20260219 22183443  D debug 0
+20260219 22193443  D debug 0
+20260219 22203444  D debug 0
+20260219 22213445  D debug 0
+20260219 22223446  D debug 0
+20260219 22233447  D debug 0
+20260219 22243447  D debug 0
+20260219 22253448  D debug 0
+20260219 22263448  D debug 0
+20260219 22273449  D debug 0
+20260219 22283449  D debug 0
+20260219 22293449  D debug 0
+20260219 22303450  D debug 0
+20260219 22313451  D debug 0
+20260219 22323451  D debug 0
+20260219 22333452  D debug 0
+20260219 22343452  D debug 0
+20260219 22353452  D debug 0
+20260219 22363452  D debug 0
+20260219 22373453  D debug 0
+20260219 22383454  D debug 0
+20260219 22393454  D debug 0
+20260219 22403455  D debug 0
+20260219 22413455  D debug 0
+20260219 22423456  D debug 0
+20260219 22433457  D debug 0
+20260219 22443457  D debug 0
+20260219 22453458  D debug 0
+20260219 22463459  D debug 0
+20260219 22473459  D debug 0
+20260219 22483460  D debug 0
+20260219 22493460  D debug 0
+20260219 22503461  D debug 0
+20260219 22513462  D debug 0
+20260219 22523500  D debug 0
+20260219 22533500  D debug 0
+20260219 22543501  D debug 0
+20260219 22553501  D debug 0
+20260219 22563501  D debug 0
+20260219 22573502  D debug 0
+20260219 22583502  D debug 0
+20260219 22593503  D debug 0
+20260219 23003503  D debug 0
+20260219 23013503  D debug 0
+20260219 23023503  D debug 0
+20260219 23033504  D debug 0
+20260219 23043505  D debug 0
+20260219 23053505  D debug 0
+20260219 23063506  D debug 0
+20260219 23073506  D debug 0
+20260219 23083506  D debug 0
+20260219 23093507  D debug 0
+20260219 23103508  D debug 0
+20260219 23113508  D debug 0
+20260219 23123508  D debug 0
+20260219 23133509  D debug 0
+20260219 23143509  D debug 0
+20260219 23153509  D debug 0
+20260219 23163510  D debug 0
+20260219 23173510  D debug 0
+20260219 23183511  D debug 0
+20260219 23193512  D debug 0
+20260219 23203512  D debug 0
+20260219 23213513  D debug 0
+20260219 23223514  D debug 0
+20260219 23233515  D debug 0
+20260219 23243515  D debug 0
+20260219 23253516  D debug 0
+20260219 23263516  D debug 0
+20260219 23273517  D debug 0
+20260219 23283518  D debug 0
+20260219 23293518  D debug 0
+20260219 23303518  D debug 0
+20260219 23313518  D debug 0
+20260219 23323519  D debug 0
+20260219 23333520  D debug 0
+20260219 23343520  D debug 0
+20260219 23353521  D debug 0
+20260219 23363521  D debug 0
+20260219 23373522  D debug 0
+20260219 23383523  D debug 0
+20260219 23393523  D debug 0
+20260219 23403523  D debug 0
+20260219 23413524  D debug 0
+20260219 23423525  D debug 0
+20260219 23433525  D debug 0
+20260219 23443525  D debug 0
+20260219 23453526  D debug 0
+20260219 23463527  D debug 0
+20260219 23473528  D debug 0
+20260219 23483528  D debug 0
+20260219 23493529  D debug 0
+20260219 23503530  D debug 0
+20260220 14142500  B rotat ParkServer 2026-02-20 13:45:45 TSynLog 2.4.13705 {20 2.46 1.58 1 12.5GB/15.8GB 20.5GB/25.8GB 23f00f01}
+20260220 14142510  B info  SetThreadName 34 08e4 2276=BlueMarlin
+20260220 14142510  B info  mormot.net.async.THttpAsyncConnections(0128fcff5990) Execute: State=esBinding
+20260220 14142504  ! info  SetThreadName 1 5454 21588=Main
+20260220 14142504  ! info  Queue HTTP Server started
+20260220 14142510  B trace mormot.net.sock.TCrtSocket(0128fd45bb80) bind(0.0.0.0:80) sock=1156 
+20260220 14142510  B info  mormot.net.async.THttpAsyncConnections(0128fcff5990) Execute: State=esRunning
+20260220 14142512  C info  SetThreadName 35 4b48 19272=BlueMarlin
+20260220 14142512  C trace mormot.net.async.THttpAsyncServer(0128fcffd860) WaitStarted done
+20260220 14142512  C trace mormot.net.async.THttpAsyncServer(0128fcffd860) Execute: main loop
+20260220 14152143  D info  SetThreadName 36 57c8 22472=
+20260220 14152143  D EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152315  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152318  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152320  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152357  D EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152359  D EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152401  D EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152431  D EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152500  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152502  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152504  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152535  D EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152537  D EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14152539  E info  SetThreadName 37 23b0 9136=
+20260220 14152539  E debug 0
+20260220 14152541  D EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.6GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14155429  D EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.6GB/15.8GB 20.5GB/25.8GB 23f00f01}
+20260220 14155511  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.6GB/15.8GB 20.5GB/25.8GB 23f00f01}
+20260220 14155513  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.6GB/15.8GB 20.5GB/25.8GB 23f00f01}
+20260220 14155515  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.6GB/15.8GB 20.5GB/25.8GB 23f00f01}
+20260220 14155546  D EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.6GB/15.8GB 20.5GB/25.8GB 23f00f01}
+20260220 14155548  D EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.6GB/15.8GB 20.5GB/25.8GB 23f00f01}
+20260220 14155551  D EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.6GB/15.8GB 20.5GB/25.8GB 23f00f01}
+20260220 14162539  E debug 0
+20260220 14165026  C trace mormot.net.async.THttpAsyncConnections(0128fcff5990) DoGC #1=0 #2=1 free=0 client=1
+20260220 14165957  C trace mormot.net.async.THttpAsyncConnections(0128fcff5990) DoGC #1=0 #2=0 free=1 client=1
+20260220 14170734  C trace mormot.net.async.THttpAsyncConnections(0128fcff5990) DoGC #1=0 #2=1 free=0 client=0
+20260220 14171711  C trace mormot.net.async.THttpAsyncConnections(0128fcff5990) DoGC #1=0 #2=0 free=1 client=0
+20260220 14171844  C trace mormot.net.async.THttpAsyncConnections(0128fcff5990) DoGC #1=0 #2=1 free=0 client=0
+20260220 14172540  E debug 0
+20260220 14172824  C trace mormot.net.async.THttpAsyncConnections(0128fcff5990) DoGC #1=0 #2=0 free=1 client=0
+20260220 14182540  E debug 0
+20260220 14192541  E debug 0
+20260220 14240845  D EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14240851  E debug 0
+20260220 14241025  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241030  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241033  D EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241107  D EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241110  D EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241153  F info  SetThreadName 38 5328 21288=
+20260220 14241153  F EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241228  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241232  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241235  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241308  F EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241311  F EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241318  F EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14241346  C trace mormot.net.async.THttpAsyncConnections(0128fcff5990) DoGC #1=0 #2=1 free=0 client=2
+20260220 14242631  G info  SetThreadName 39 4c60 19552=
+20260220 14242631  G EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14242637  C trace mormot.net.async.THttpAsyncConnections(0128fcff5990) DoGC #1=0 #2=0 free=1 client=2
+20260220 14242830  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14242834  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14242837  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14242913  G EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14242915  G EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14242920  G EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.4GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253439  H info  SetThreadName 40 5608 22024=
+20260220 14253439  H EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253510  H EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253515  H EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253518  H EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253550  H EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253553  H EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253555  E debug 0
+20260220 14253623  G EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253656  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253660  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253701  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253731  G EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253734  G EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253737  G EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.3GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14253758  C trace mormot.net.async.THttpAsyncConnections(0128fcff5990) DoGC #1=0 #2=0 free=1 client=2
+20260220 14282216  F EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282250  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282253  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282257  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282324  F EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282327  F EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282330  E debug 0
+20260220 14282359  G EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282432  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282436  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282439  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282509  G EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282512  G EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14282517  G EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14283711  F EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14283743  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14283747  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14283750  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.7GB/25.8GB 23f00f01}
+20260220 14283815  F EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14283818  F EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14283822  F EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14283828  C trace mormot.net.async.THttpAsyncConnections(0128fcff5990) DoGC #1=0 #2=1 free=0 client=3
+20260220 14284233  C trace mormot.net.async.THttpAsyncConnections(0128fcff5990) DoGC #1=0 #2=0 free=1 client=3
+20260220 14291440  G EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291515  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291519  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291523  G EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291554  G EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291557  G EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291630  F EXC   EMySqlException {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d6a540  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291705  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291708  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291712  F EXC   EMyError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at dabfc1  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291745  F EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291748  F EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}
+20260220 14291754  F EXC   EUniError {Message:"#23000Cannot add or update a child row: a foreign key constraint fails (`parkir`.`user_master`, CONSTRAINT `fk_role_user` FOREIGN KEY (`IDRole`) REFERENCES `user_role` (`ID`) ON UPDATE CASCADE)"} [] at d4d3b9  {20 2.46 1.58 1 12.2GB/15.8GB 20.6GB/25.8GB 23f00f01}

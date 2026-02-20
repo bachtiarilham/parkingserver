@@ -1,0 +1,50 @@
+unit config;
+
+interface
+
+uses Winapi.Windows, Winapi.Messages, Classes, SysUtils, IniFiles;
+
+type
+  {$SCOPEDENUMS ON}
+
+  TConfig = class(TIniFile)
+  private
+
+  public
+    dbUser: String;
+    dbPass: String;
+    dbServer: String;
+    dbName: String;
+    dbPort : Integer;
+    CommandTimeout, ConnectionTimeout: Word;
+
+    rootPath: String;
+    constructor Create;
+  end;
+
+var
+  Cfg: TConfig;
+
+implementation
+
+uses DateUtils;
+
+constructor TConfig.Create;
+begin
+  rootPath := ExtractFilePath(ParamStr(0));
+  inherited Create(rootPath + 'ParkServer.ini');
+
+  // Section TPS
+  dbUser := ReadString('Config', 'Username', 'sa');
+  dbPass := ReadString('Config', 'Password', 'user@123');
+  dbServer := ReadString('Config', 'Server', '.');
+  dbName:= ReadString('Config', 'Database', 'PARKIR');
+  dbPort := ReadInteger('Config', 'Port', 0);  // 0=default
+end;
+
+initialization
+  Cfg := TConfig.Create;
+
+finalization
+  Cfg.Free;
+end.

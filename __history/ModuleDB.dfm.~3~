@@ -1,0 +1,10 @@
+object DM: TDM
+  Height = 600
+  Width = 800
+  PixelsPerInch = 120
+  object UniConnection1: TUniConnection
+    Pooling = True
+    Left = 184
+    Top = 152
+  end
+end

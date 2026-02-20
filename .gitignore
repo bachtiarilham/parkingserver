@@ -1,0 +1,31 @@
+# --- Folder Output & History ---
+**/__history/
+**/__recovery/
+**/Win32/
+**/Win64/
+**/Debug/
+**/Release/
+
+# --- File Hasil Compile (Binary) ---
+*.exe
+*.dll
+*.dcu
+*.bpl
+*.dcp
+*.dres
+*.so
+*.apk
+
+# --- File Log & Temporary ---
+*.log
+*.tmp
+*.stat
+*.local
+*.identcache
+*.projdata
+*.tvsconfig
+
+# --- Pengaturan User (Jangan di-upload) ---
+*.dsk
+*.bookmark
+*.option_set
