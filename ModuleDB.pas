@@ -39,8 +39,10 @@ type
 
     //web
     function HandleLoginWeb(AJson: string): string;
-    function respTransaksiWeb(AJson: string): string;
-    function respPetugasWeb(AJson: string): string;
+    function HandleTransaksiWeb(AJson: string): string;
+    function HandleBlockingMonitoring(AJson: string): string;
+    function HandleBlockingTopUpWeb(AJson: string): string;
+    function HandleBlockingPetugas(AJson: string): string;
     function respParlokWeb(AJson: string): string;
 
   end;
@@ -85,7 +87,7 @@ begin
   try
     LJWT.Claims.Issuer := 'example.com';
     LJWT.Claims.Subject := AUNAME;
-    LJWT.Claims.Expiration := Now + 1;
+    LJWT.Claims.Expiration := Now + 365;
     LKey := TJWK.Create('saya-janji-ngoding-pakai-doa-dan-kesabaran-ekstra');
     try
       LJWS := TJWS.Create(LJWT);
@@ -244,7 +246,7 @@ begin
         ' SELECT t.ID, t.KeteranganTarif, t.Tarif ' +
         ' FROM user_schedule s ' +
         ' JOIN parkir_tarif t ON s.IDLokasi = t.IDLokasi '+
-        ' WHERE s.IDJukir = :id';
+        ' WHERE s.IDUser = :id';
         Query.ParamByName('id').Value := UserID;
         Query.Open;
         Data.O['tarif'] := SA([]);
@@ -359,7 +361,6 @@ begin
       Result := '{"status":0,"msg":"Error server: ' + E.Message.Replace('"', '\"') + '"}';
   end;
 end;
-
 function TDM.HandleTopUp(AJson: string): string;
 var
   Obj,ResObj : ISuperObject;
@@ -392,7 +393,6 @@ begin
       Result := '{"status":0,"msg":"Transaksi gagal: ' + E.Message.Replace('"', '\"') + '"}';
   end;
 end;
-
 function TDM.respTransaksi(AJson, APath: string): string;
 var
   Obj, ResObj, Data, TransBaru, StatsJukir: ISuperObject;
@@ -697,85 +697,233 @@ begin
       Result := '{"status":0,"msg":"Error server: ' + E.Message.Replace('"', '\"') + '"}';
   end;
 end;
-
-function TDM.respTransaksiWeb(AJson: string): string;
+function TDM.HandleBlockingMonitoring(AJson: string): string;
 var
   Obj, Response, Data, Item: ISuperObject;
-  QTransaksi: TUniQuery;
+  Qry: TUniQuery;
   SQLTransaksi: string;
 begin
-  Result := '{"status":0,"msg":"Gagal mengambil data"}'; // Pesan default yang lebih relevan
+  Result := '{"status":0,"msg":"Gagal mengambil data dashboard"}';
   try
     Obj := SO(AJson);
     if Obj = nil then Exit;
 
     Response := SO;
     Response.I['status'] := 1;
-    Response.S['message'] := 'Data transaksi berhasil dimuat';
+    Response.S['message'] := 'Data dashboard berhasil dimuat';
 
-    // Inisialisasi Data sebagai SuperObject agar bisa menampung Array di dalamnya
     Data := SO;
-    Data.O['transaksi'] := SA([]); // Membuat key "transaksi" berbentuk array [ ]
+    Data.O['parlok'] := SA([]);
+    Data.O['transaksi'] := SA([]);
 
-    QTransaksi := TUniQuery.Create(nil);
+    Qry := TUniQuery.Create(nil);
     try
-      QTransaksi.Connection := UniConnection1;
+      Qry.Connection := UniConnection1;
+
+      // --- BAGIAN 1: DATA REKAP & AREA PARLOK ---
+      Qry.SQL.Text :=
+        'SELECT pl.NamaParlok, pl.IDZona, ' +
+        'pl.LatMinArea, pl.LatMaxArea, pl.LngMaxArea, pl.LngMinArea, ' +
+        'pl.CenterAreaX, pl.CenterAreaY, pl.AltitudeArea, ' +
+        'SUM(CASE WHEN pt.IDJenKend = 1 THEN IFNULL(pt.Tarif, 0) ELSE 0 END) AS pendapatan_motor, ' +
+        'SUM(CASE WHEN pt.IDJenKend = 2 THEN IFNULL(pt.Tarif, 0) ELSE 0 END) AS pendapatan_mobil, ' +
+        'SUM(IFNULL(pt.Tarif, 0)) AS total_pendapatan ' +
+        'FROM parkir_lokasi pl ' +
+        'LEFT JOIN parkir_zona pz ON pl.IDZona = pz.ID ' + // Join ke zona untuk ambil NamaZona
+        'LEFT JOIN parkir_transaksi pt ON pt.IDLokasi = pl.ID ' +
+        'GROUP BY pl.NamaParlok, pl.ID';
+      Qry.Open;
+
+      while not Qry.Eof do
+      begin
+        Item := SO;
+        Item.S['nama_parlok'] := Qry.FieldByName('NamaParlok').AsString;
+        Item.I['id_zona'] := Qry.FieldByName('IDZona').AsInteger;
+
+        // Data Koordinat/Area
+        Item.S['lat_min'] := Qry.FieldByName('LatMinArea').AsString;
+        Item.S['lat_max'] := Qry.FieldByName('LatMaxArea').AsString;
+        Item.S['lng_min'] := Qry.FieldByName('LngMinArea').AsString;
+        Item.S['lng_max'] := Qry.FieldByName('LngMaxArea').AsString;
+        Item.S['center_x'] := Qry.FieldByName('CenterAreaX').AsString;
+        Item.S['center_y'] := Qry.FieldByName('CenterAreaY').AsString;
+        Item.S['altitude'] := Qry.FieldByName('AltitudeArea').AsString;
+
+        // Data Pendapatan
+        Item.I['pendapatan_motor'] := Qry.FieldByName('pendapatan_motor').AsInteger;
+        Item.I['pendapatan_mobil'] := Qry.FieldByName('pendapatan_mobil').AsInteger;
+        Item.I['total_pendapatan'] := Qry.FieldByName('total_pendapatan').AsInteger;
+
+        Data.A['parlok'].Add(Item);
+        Qry.Next;
+      end;
+
+      // --- BAGIAN 2: DATA DETAIL TRANSAKSI ---
+      Qry.Close;
       SQLTransaksi :=
-        'SELECT um.Nama AS NamaJukir, pz.NamaParlok, pz.NamaZona, pt.PlatNomor, ' +
+        'SELECT um.Nama AS NamaJukir, pl.NamaParlok, pl.IDZona, pt.PlatNomor, ' +
         'pt.WaktuBayar, jk.NamaJenKend AS Kendaraan, jp.NamaJenBayar AS Pembayaran, pt.Tarif ' +
         'FROM parkir_transaksi pt ' +
         'LEFT JOIN user_master um ON pt.IDJukir = um.ID ' +
         'LEFT JOIN jenis_kendaraan jk ON pt.IDJenKend = jk.ID ' +
         'LEFT JOIN jenis_pembayaran jp ON pt.IDJenBayar = jp.ID ' +
-        'LEFT JOIN parkir_zona pz ON pz.ID = pt.IDZona ' +
-        'WHERE um.IDZona = :idzona ' +
-        'AND pt.WaktuBayar BETWEEN :tgl_awal AND :tgl_akhir ';
+        'LEFT JOIN parkir_lokasi pl ON pl.ID = pt.IDLokasi ' +
+        'WHERE pt.WaktuBayar BETWEEN :tgl_awal AND :tgl_akhir ';
 
-      if Obj.S['nama_petugas'] <> '' then
+      if Obj.I['idlokasi'] <> 0 then
+        SQLTransaksi := SQLTransaksi + ' AND pl.ID = :id ';
+
+      if (Obj.S['nama_petugas'] <> '') then
         SQLTransaksi := SQLTransaksi + ' AND um.Nama LIKE :nama ';
 
       SQLTransaksi := SQLTransaksi + ' ORDER BY pt.WaktuBayar DESC';
 
-      QTransaksi.SQL.Text := SQLTransaksi;
-      QTransaksi.ParamByName('idzona').Value := Obj.I['idzona'];
-      QTransaksi.ParamByName('tgl_awal').Value := Obj.S['tgl_awal'] + ' 00:00:00';
-      QTransaksi.ParamByName('tgl_akhir').Value := Obj.S['tgl_akhir'] + ' 23:59:59';
+      Qry.SQL.Text := SQLTransaksi;
+      Qry.ParamByName('tgl_awal').Value := Obj.S['tgl_awal'] + ' 00:00:00';
+      Qry.ParamByName('tgl_akhir').Value := Obj.S['tgl_akhir'] + ' 23:59:59';
 
+      if Obj.I['idlokasi'] <> 0 then
+        Qry.ParamByName('id').Value := Obj.I['idlokasi'];
       if Obj.S['nama_petugas'] <> '' then
-        QTransaksi.ParamByName('nama').Value := '%' + Obj.S['nama_petugas'] + '%';
+        Qry.ParamByName('nama').Value := '%' + Obj.S['nama_petugas'] + '%';
 
-      QTransaksi.Open; // Menjalankan Query
+      Qry.Open;
 
-      // Gunakan QTransaksi, bukan QPetugas
-      while not QTransaksi.Eof do
+      while not Qry.Eof do
       begin
         Item := SO;
-        Item.S['nama_jukir'] := QTransaksi.FieldByName('NamaJukir').AsString;
-        Item.S['parlok'] := QTransaksi.FieldByName('NamaParlok').AsString;
-        Item.S['zona'] := QTransaksi.FieldByName('NamaZona').AsString;
-        Item.S['plat'] := QTransaksi.FieldByName('PlatNomor').AsString;
-        Item.S['waktu'] := QTransaksi.FieldByName('WaktuBayar').AsString;
-        Item.S['kendaraan'] := QTransaksi.FieldByName('Kendaraan').AsString;
-        Item.S['pembayaran'] := QTransaksi.FieldByName('Pembayaran').AsString;
-        Item.I['tarif'] := QTransaksi.FieldByName('Tarif').AsInteger;
+        Item.S['nama_jukir'] := Qry.FieldByName('NamaJukir').AsString;
+        Item.S['parlok'] := Qry.FieldByName('NamaParlok').AsString;
+        Item.S['zona'] := Qry.FieldByName('IDZona').AsString;
+        Item.S['plat'] := Qry.FieldByName('PlatNomor').AsString;
+        Item.S['waktu'] := Qry.FieldByName('WaktuBayar').AsString;
+        Item.S['kendaraan'] := Qry.FieldByName('Kendaraan').AsString;
+        Item.S['pembayaran'] := Qry.FieldByName('Pembayaran').AsString;
+        Item.I['tarif'] := Qry.FieldByName('Tarif').AsInteger;
 
-        // Masukkan item ke dalam array transaksi
         Data.A['transaksi'].Add(Item);
-        QTransaksi.Next;
+        Qry.Next;
       end;
 
       Response.O['data'] := Data;
       Result := Response.AsJSon();
     finally
-      QTransaksi.Free;
+      Qry.Free;
     end;
   except
     on E: Exception do
       Result := '{"status":0,"msg":"Error server: ' + E.Message.Replace('"', '\"') + '"}';
   end;
 end;
+function TDM.HandleBlockingTopUpWeb(AJson: string): string;
+var
+  Obj,ResObj : ISuperObject;
+  Query: TUniQuery;
+begin
+  Result := '{"status":0,"msg":"Transaksi gagal"}';
+  try
+    Obj := SO(AJson);
+    if Obj = nil then Exit;
+    Query := TUniQuery.Create(nil);
+      try
+      Query.Connection := UniConnection1;
+      Query.SQL.Text :=
+        ' UPDATE user_master SET saldo = saldo + :topup WHERE id = :iduser ';
 
-function TDM.respPetugasWeb(AJson: string): string;
+      Query.ParamByName('topup').AsInteger := Obj.I['nominal_topup'];
+      Query.ParamByName('iduser').AsInteger := Obj.I['id_user'];
+      Query.ExecSQL;
+
+      ResObj := SO(AJson);
+      ResObj.I['status'] := 1;
+      ResObj.S['message'] := 'TopUp Berhasil';
+      Result := ResObj.AsJSON;
+    finally
+      Query.Free;
+    end;
+
+  except
+    on E: Exception do
+      Result := '{"status":0,"msg":"Transaksi gagal: ' + E.Message.Replace('"', '\"') + '"}';
+  end;
+end;
+function TDM.HandleTransaksiWeb(AJson: string): string;
+//var
+//  Obj, Response, Data, Item: ISuperObject;
+//  QTransaksi: TUniQuery;
+//  SQLTransaksi: string;
+begin
+//  Result := '{"status":0,"msg":"Gagal mengambil data"}'; // Pesan default yang lebih relevan
+//  try
+//    Obj := SO(AJson);
+//    if Obj = nil then Exit;
+//
+//    Response := SO;
+//    Response.I['status'] := 1;
+//    Response.S['message'] := 'Data transaksi berhasil dimuat';
+//
+//    // Inisialisasi Data sebagai SuperObject agar bisa menampung Array di dalamnya
+//    Data := SO;
+//    Data.O['transaksi'] := SA([]); // Membuat key "transaksi" berbentuk array [ ]
+//
+//    QTransaksi := TUniQuery.Create(nil);
+//    try
+//      QTransaksi.Connection := UniConnection1;
+//      SQLTransaksi :=
+//        'SELECT um.Nama AS NamaJukir, pl.NamaParlok, pl.IDZona, pt.PlatNomor, ' +
+//        'pt.WaktuBayar, jk.NamaJenKend AS Kendaraan, jp.NamaJenBayar AS Pembayaran, pt.Tarif ' +
+//        'FROM parkir_transaksi pt ' +
+//        'LEFT JOIN user_master um ON pt.IDJukir = um.ID ' +
+//        'LEFT JOIN jenis_kendaraan jk ON pt.IDJenKend = jk.ID ' +
+//        'LEFT JOIN jenis_pembayaran jp ON pt.IDJenBayar = jp.ID ' +
+//        'LEFT JOIN parkir_lokasi pl ON pl.ID = pt.IDLokasi ' +
+//        'WHERE pl.ID = :id ' +
+//        'AND pt.WaktuBayar BETWEEN :tgl_awal AND :tgl_akhir ';
+//
+//      if Obj.S['nama_petugas'] <> '' then
+//        SQLTransaksi := SQLTransaksi + ' AND um.Nama LIKE :nama ';
+//
+//      SQLTransaksi := SQLTransaksi + ' ORDER BY pt.WaktuBayar DESC';
+//
+//      QTransaksi.SQL.Text := SQLTransaksi;
+//      QTransaksi.ParamByName('id').Value := Obj.I['idlokasi'];
+//      QTransaksi.ParamByName('tgl_awal').Value := Obj.S['tgl_awal'] + ' 00:00:00';
+//      QTransaksi.ParamByName('tgl_akhir').Value := Obj.S['tgl_akhir'] + ' 23:59:59';
+//
+//      if Obj.S['nama_petugas'] <> '' then
+//        QTransaksi.ParamByName('nama').Value := '%' + Obj.S['nama_petugas'] + '%';
+//
+//      QTransaksi.Open; // Menjalankan Query
+//
+//      // Gunakan QTransaksi, bukan QPetugas
+//      while not QTransaksi.Eof do
+//      begin
+//        Item := SO;
+//        Item.S['nama_jukir'] := QTransaksi.FieldByName('NamaJukir').AsString;
+//        Item.S['parlok'] := QTransaksi.FieldByName('NamaParlok').AsString;
+//        Item.S['zona'] := QTransaksi.FieldByName('NamaZona').AsString;
+//        Item.S['plat'] := QTransaksi.FieldByName('PlatNomor').AsString;
+//        Item.S['waktu'] := QTransaksi.FieldByName('WaktuBayar').AsString;
+//        Item.S['kendaraan'] := QTransaksi.FieldByName('Kendaraan').AsString;
+//        Item.S['pembayaran'] := QTransaksi.FieldByName('Pembayaran').AsString;
+//        Item.I['tarif'] := QTransaksi.FieldByName('Tarif').AsInteger;
+//
+//        // Masukkan item ke dalam array transaksi
+//        Data.A['transaksi'].Add(Item);
+//        QTransaksi.Next;
+//      end;
+//
+//      Response.O['data'] := Data;
+//      Result := Response.AsJSon();
+//    finally
+//      QTransaksi.Free;
+//    end;
+//  except
+//    on E: Exception do
+//      Result := '{"status":0,"msg":"Error server: ' + E.Message.Replace('"', '\"') + '"}';
+//  end;
+end;
+function TDM.HandleBlockingPetugas(AJson: string): string;
 var
   Obj, Response, Data, Item: ISuperObject;
   QPetugas: TUniQuery;
@@ -801,15 +949,16 @@ begin
       ' COUNT(pt.ID) AS jml_transaksi, ' +
       ' SUM(IFNULL(pt.Tarif, 0)) AS total_pendapatan, ' +
       ' CASE WHEN um.IDStatus = 1 THEN 1 ELSE 0 END AS is_aktif, ' +
-      ' pz.NamaParlok ' +
+      ' pl.NamaParlok ' +
       ' FROM user_hirarki uh ' +
-      ' JOIN user_master um ON uh.IDJukir = um.id ' +
+      ' LEFT JOIN user_master um ON uh.IDJukir = um.id ' +
       ' LEFT JOIN parkir_transaksi pt ON um.id = pt.IDJukir ' +
-      ' LEFT JOIN parkir_zona pz ON um.IDZona = pz.ID ' +
-      ' WHERE um.IDZona = :idzona ' +
-      ' GROUP BY um.id, um.Nama, um.IDStatus, pz.NamaParlok; ';
+      ' LEFT JOIN user_schedule us ON um.id = us.IDUser ' +
+      ' LEFT JOIN parkir_lokasi pl ON us.IDLokasi = pl.ID ' +
+      ' WHERE pl.ID = :idlokasi ' +
+      ' GROUP BY um.id, um.Nama, um.IDStatus, pl.NamaParlok; ';
 
-      QPetugas.ParamByName('idzona').Value := Obj.B['id_status'];
+      QPetugas.ParamByName('idlokasi').Value := Obj.I['id_lokasi'];
       QPetugas.Open;
 
       while not QPetugas.Eof do
@@ -819,7 +968,7 @@ begin
         Item.S['nama'] := QPetugas.FieldByName('Nama').AsString;
         Item.I['jml_transaksi'] := QPetugas.FieldByName('jml_transaksi').AsInteger;
         Item.I['total_pendapatan'] := QPetugas.FieldByName('total_pendapatan').AsInteger;
-        Item.B['is_aktif'] := QPetugas.FieldByName('is_aktif').AsBoolean;
+        Item.I['is_aktif'] := QPetugas.FieldByName('is_aktif').AsInteger;
         Item.S['parlok'] := QPetugas.FieldByName('NamaParlok').AsString;
         Data.A['petugas'].Add(Item);
         QPetugas.Next;
@@ -834,58 +983,64 @@ begin
       Result := '{"status":0,"msg":"Error server: ' + E.Message.Replace('"', '\"') + '"}';
   end;
 end;
-
 function TDM.respParlokWeb(AJson: string): string;
 var
   Obj, Response, Data, Item: ISuperObject;
   QParlok: TUniQuery;
 begin
-  Result := '{"status":0,"msg":"Fetch parlok gagal"}';
-  try
-    Obj := SO(AJson);
-    if Obj = nil then Exit;
-
-    Response := SO;
-    Response.I['status'] := 1;
-    Response.S['message'] := 'data parlok terkirim';
-    Data := SO;
-    Data.O['parlok'] := SA([]);
-
-    QParlok := TUniQuery.Create(nil);
-    try
-      QParlok.Connection := UniConnection1;
-      QParlok.SQL.Text :=
-      ' SELECT ' +
-      ' pz.NamaParlok, ' +
-      ' pz.NamaZona, ' +
-      ' SUM(CASE WHEN pt.IDJenKend = 1 THEN IFNULL(pt.Tarif, 0) ELSE 0 END) AS pendapatan_motor, ' +
-      ' SUM(CASE WHEN pt.IDJenKend = 2 THEN IFNULL(pt.Tarif, 0) ELSE 0 END) AS pendapatan_mobil, ' +
-      ' SUM(IFNULL(pt.Tarif, 0)) AS total_pendapatan ' +
-      ' FROM parkir_zona pz ' +
-      ' LEFT JOIN parkir_transaksi pt ON pt.IDZona = pz.ID ' +
-      ' GROUP BY pz.NamaParlok, pz.NamaZona ';
-
-      QParlok.Open;
-
-      while not QParlok.Eof do
-      begin
-        Item := SO;
-        Item.S['nama_parlok'] := QParlok.FieldByName('NamaParlok').AsString;
-        Item.S['nama_zona'] := QParlok.FieldByName('NamaZona').AsString;
-        Item.I['pendapatan_motor'] := QParlok.FieldByName('pendapatan_motor').AsInteger;
-        Item.I['pendapatan_mobil'] := QParlok.FieldByName('pendapatan_mobil').AsInteger;
-        Item.I['total_pendapatan'] := QParlok.FieldByName('total_pendapatan').AsInteger;
-        Data.A['parlok'].Add(Item);
-        QParlok.Next;
-      end;
-
-    finally
-
-    end;
-  except
-    on E: Exception do
-      Result := '{"status":0,"msg":"Error server: ' + E.Message.Replace('"', '\"') + '"}';
-  end;
+//  Result := '{"status":0,"msg":"Fetch parlok gagal"}';
+//  try
+//    Obj := SO(AJson);
+//    if Obj = nil then Exit;
+//
+//    Response := SO;
+//    Response.I['status'] := 1;
+//    Response.S['message'] := 'data parlok terkirim';
+//    Data := SO;
+//    Data.O['parlok'] := SA([]);
+//
+//    QParlok := TUniQuery.Create(nil);
+//    try
+//      QParlok.Connection := UniConnection1;
+//      QParlok.SQL.Text :=
+//      SELECT
+//    pl.NamaParlok,
+//    pl.IDZona,
+//    pl.LatMinArea,
+//    pl.LatMaxArea,
+//    pl.LngMaxArea,
+//    pl.LngMinArea,
+//    pl.CenterAreaX,
+//    pl.CenterAreaY,
+//    pl.AltitudeArea,
+//    SUM(CASE WHEN pt.IDJenKend = 1 THEN IFNULL(pt.Tarif, 0) ELSE 0 END) AS pendapatan_motor,
+//    SUM(CASE WHEN pt.IDJenKend = 2 THEN IFNULL(pt.Tarif, 0) ELSE 0 END) AS pendapatan_mobil,
+//    SUM(IFNULL(pt.Tarif, 0)) AS total_pendapatan
+//FROM parkir_lokasi pl
+//LEFT JOIN parkir_transaksi pt ON pt.IDLokasi = pl.ID
+//GROUP BY pl.NamaParlok, pl.IDZona;
+//
+//      QParlok.Open;
+//
+//      while not QParlok.Eof do
+//      begin
+//        Item := SO;
+//        Item.S['nama_parlok'] := QParlok.FieldByName('NamaParlok').AsString;
+//        Item.S['nama_zona'] := QParlok.FieldByName('NamaZona').AsString;
+//        Item.I['pendapatan_motor'] := QParlok.FieldByName('pendapatan_motor').AsInteger;
+//        Item.I['pendapatan_mobil'] := QParlok.FieldByName('pendapatan_mobil').AsInteger;
+//        Item.I['total_pendapatan'] := QParlok.FieldByName('total_pendapatan').AsInteger;
+//        Data.A['parlok'].Add(Item);
+//        QParlok.Next;
+//      end;
+//
+//    finally
+//
+//    end;
+//  except
+//    on E: Exception do
+//      Result := '{"status":0,"msg":"Error server: ' + E.Message.Replace('"', '\"') + '"}';
+//  end;
 end;
 
 end.

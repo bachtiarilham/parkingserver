@@ -2,8 +2,8 @@ unit WorkerThread;
 
 interface
 
-uses System.Classes, System.SysUtils, System.SyncObjs, System.Generics.Collections,
-  Uni, MySqlUniProvider, SQLServerUniProvider,
+uses System.Classes, System.NetEncoding, System.IOUtils, System.SysUtils, System.SyncObjs,
+  System.Generics.Collections, Uni, MySqlUniProvider, SQLServerUniProvider,
   mormot.core.base,
   mormot.orm.core,
   mormot.net.http,
@@ -31,12 +31,21 @@ type
 
     fConn: TUniConnection;
 
+    //utils
     procedure ProcessQueueItem(const Item: TRequestQueue);
     function SaveToSqlServer(const APath, AJson: RawUtf8): Boolean;
     function GenerateQRToStream(const APlatNomor: string): TMemoryStream;
+
+    //android
     function HandleTransaksi(AJson: String):Boolean;
     function HandleKeluhan(AJson: String):Boolean;
     function HandleRegisterMember(AJson: String):Boolean;
+
+    //web
+    function HandleRegisterJukirWeb(AJson: String):Boolean;
+    function HandleUpdateProfileWeb(AJson: String):Boolean;
+    function HandleSaveScheduleJukirWeb(AJson: String):Boolean;
+    function HandleSaveTarifWeb(AJson: String):Boolean;
 
   protected
     procedure Execute; override;
@@ -161,6 +170,7 @@ begin
   end;
 end;
 
+//utils
 function TWorkerThread.GenerateQRToStream(const APlatNomor: string): TMemoryStream;
 var
   QRCode: TDelphiZXingQRCode;
@@ -228,7 +238,6 @@ begin
     QRCode.Free;
   end;
 end;
-
 procedure TWorkerThread.ProcessQueueItem(const Item: TRequestQueue);
 var
   success: Boolean;
@@ -265,19 +274,25 @@ begin
       TSynLog.Add.Log(sllError, 'ProcessQueueItem Error: %', [E.Message]);
   end;
 end;
-
 function TWorkerThread.SaveToSqlServer(const APath, AJson: RawUtf8): Boolean;
 begin
   var Path := Utf8tostring(APath);
   var Json := Utf8tostring(AJson);
 
   try
+    //android
     if CompareText(Path, '/api/transaksi') = 0 then
       Result := HandleTransaksi(Json)
     else if CompareText(Path, '/api/keluhan') = 0 then
       Result := HandleKeluhan(Json)
     else if CompareText(Path, '/api/register/member') = 0 then
       Result := HandleRegisterMember(Json)
+
+    //web
+    else if CompareText(Path, '/api/web/register/jukir') = 0 then
+      Result := HandleRegisterJukirWeb(Json)
+    else if CompareText(Path, '/api/web/updateprofil') = 0 then
+      Result := HandleUpdateProfileWeb(Json)
 
     else Result := true;
   except
@@ -288,7 +303,6 @@ begin
   end;
 
 end;
-
 function EnsureConnected(Conn: TUniConnection): Boolean;
 begin
   if not Conn.Connected then begin
@@ -302,6 +316,229 @@ begin
   Result := Conn.Connected;
 end;
 
+//web
+function TWorkerThread.HandleRegisterJukirWeb(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  LPlat: string; // Jika nanti digunakan untuk tabel kendaraan
+begin
+  Result := False;
+  if not EnsureConnected(fConn) then Exit;
+
+  Obj := SO(AJson);
+  if (Obj = nil) then Exit;
+
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn;
+    Query.SQL.Text :=
+      'INSERT INTO user_master ' +
+      '(NIK, Nama, NoTelp, Email, Username, Password, IDStatus, IDRole, ' +
+      ' SudahDaftar, TglDaftar, Saldo, SaldoMin, Alamat, Foto) ' +
+      'VALUES ' +
+      '(:nik, :nama, :notelp, :email, :username, :password, 1, :idrole, ' +
+      ' 1, NOW(), 0, 0, :alamat, :foto)';
+    Query.ParamByName('nik').AsString      := Obj.S['nik'];
+    Query.ParamByName('nama').AsString     := Obj.S['nama'];
+    Query.ParamByName('notelp').AsString   := Obj.S['notelp'];
+    Query.ParamByName('email').AsString    := Obj.S['email'];
+    Query.ParamByName('username').AsString := Obj.S['username'];
+    Query.ParamByName('password').AsString := Obj.S['password'];
+    Query.ParamByName('idrole').AsInteger  := Obj.I['idrole'];
+    Query.ParamByName('alamat').AsString   := Obj.S['alamat'];
+    Query.ParamByName('foto').AsString     := Obj.S['foto'];
+
+    Query.ExecSQL;
+    Result := True; // Berhasil jika sampai tahap ini
+
+  except
+    on E: Exception do
+    begin
+      Result := False;
+    end;
+  end;
+  Query.Free;
+end;
+function TWorkerThread.HandleUpdateProfileWeb(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  SqlSet, LBase64Foto: string;
+  LStream: TMemoryStream;
+  LBytes: TBytes;
+begin
+  Result := False;
+  Obj := SO(AJson);
+  if (Obj = nil) then Exit;
+
+  Query := TUniQuery.Create(nil);
+  LStream := TMemoryStream.Create;
+  try
+    Query.Connection := fConn;
+    SqlSet := '';
+
+    // PROSES FOTO (Base64 ke Stream/Blob)
+    if Obj.A['foto'] <> nil then
+    begin
+      LBase64Foto := Obj.S['foto'];
+      if LBase64Foto <> '' then
+      begin
+        try
+          LBytes := TNetEncoding.Base64.DecodeStringToBytes(LBase64Foto);
+          if Length(LBytes) > 0 then
+          begin
+            LStream.WriteBuffer(LBytes[0], Length(LBytes));
+            LStream.Position := 0; // Reset posisi stream ke awal
+            SqlSet := SqlSet + 'Foto = :foto, ';
+          end;
+        except
+          on E: Exception do LStream.Clear;
+        end;
+      end;
+    end;
+
+    // Cek satu per satu: Jika ada di JSON, maka tambahkan ke SQL
+    if Obj.A['nama'] <> nil then
+      SqlSet := SqlSet + 'Nama = :nama, ';
+    if Obj.A['username'] <> nil then
+      SqlSet := SqlSet + 'Username = :username, ';
+    if Obj.A['alamat'] <> nil then
+      SqlSet := SqlSet + 'Alamat = :alamat, ';
+    if Obj.A['notelp'] <> nil then
+      SqlSet := SqlSet + 'NoTelp = :notelp, ';
+    if Obj.A['password'] <> nil then
+      SqlSet := SqlSet + 'Password = :password, ';
+    if Obj.A['id_status'] <> nil then
+      SqlSet := SqlSet + 'IDStatus = :id_status, ';
+
+    // Jika tidak ada data yang dikirim untuk diupdate, keluar
+    if SqlSet = '' then Exit;
+
+    // Hapus koma terakhir
+    Delete(SqlSet, Length(SqlSet) - 1, 2);
+    Query.SQL.Text := 'UPDATE user_master SET ' + SqlSet + ' WHERE IDUser = :id';
+
+    // Isi parameter hanya jika field tersebut ada di SQL
+    if Obj.A['nama'] <> nil     then Query.ParamByName('nama').AsString     := Obj.S['nama'];
+    if Obj.A['username'] <> nil then Query.ParamByName('username').AsString := Obj.S['username'];
+    if Obj.A['alamat'] <> nil   then Query.ParamByName('alamat').AsString   := Obj.S['alamat'];
+    if Obj.A['notelp'] <> nil   then Query.ParamByName('notelp').AsString   := Obj.S['notelp'];
+    if Obj.A['password'] <> nil then Query.ParamByName('password').AsString := Obj.S['password'];
+    if Obj.A['id_status'] <> nil then Query.ParamByName('id_status').AsString := Obj.S['id_status'];
+    if LStream.Size > 0 then
+      Query.ParamByName('foto').LoadFromStream(LStream, ftBlob);
+    Query.ParamByName('id').AsInteger := Obj.I['id_jukir'];
+
+    Query.ExecSQL;
+    Result := True;
+  finally
+    Query.Free;
+    LStream.Free;
+  end;
+end;
+function TWorkerThread.HandleSaveTarifWeb(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  LExistingID: Integer;
+begin
+  Result := False;
+  Obj := SO(AJson);
+  if Obj = nil then Exit;
+
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn;
+
+    // CARI ID berdasarkan parameter unik (Lokasi & Keterangan)
+    // Jadi client tidak perlu kirim ID
+    Query.SQL.Text := 'SELECT ID FROM tabel_tarif WHERE IDLokasi = :lok AND KeteranganTarif = :ket LIMIT 1';
+    Query.ParamByName('lok').AsInteger := Obj.I['IDLokasi'];
+    Query.ParamByName('ket').AsString  := Obj.S['KeteranganTarif'];
+    Query.Open;
+
+    LExistingID := Query.FieldByName('ID').AsInteger;
+    Query.Close;
+
+    if LExistingID > 0 then
+    begin
+      // Jika ditemukan, lakukan UPDATE
+      Query.SQL.Text := 'UPDATE tabel_tarif SET Tarif = :tarif WHERE ID = :id';
+      Query.ParamByName('id').AsInteger := LExistingID;
+    end
+    else
+    begin
+      // Jika tidak ditemukan, lakukan INSERT
+      Query.SQL.Text := 'INSERT INTO tabel_tarif (Tarif, KeteranganTarif, IDLokasi) ' +
+                        'VALUES (:tarif, :ket, :lok)';
+      Query.ParamByName('lok').AsInteger := Obj.I['IDLokasi'];
+      Query.ParamByName('ket').AsString  := Obj.S['KeteranganTarif'];
+    end;
+
+    Query.ParamByName('tarif').AsLargeInt := Obj.I['Tarif'];
+    Query.ExecSQL;
+    Result := True;
+  finally
+    Query.Free;
+  end;
+end;
+function TWorkerThread.HandleSaveScheduleJukirWeb(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  LExistingID: Integer;
+begin
+  Result := False;
+  Obj := SO(AJson);
+  if Obj = nil then Exit;
+
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn;
+
+    // 1. CARI APAKAH JADWAL SUDAH ADA
+    // Kita cek berdasarkan IDUser, IDLokasi, dan IDShift
+    Query.SQL.Text := 'SELECT ID FROM tabel_schedule WHERE IDUser = :u AND IDLokasi = :l AND IDShift = :s LIMIT 1';
+    Query.ParamByName('u').AsInteger := Obj.I['IDUser'];
+    Query.ParamByName('l').AsInteger := Obj.I['IDLokasi'];
+    Query.ParamByName('s').AsInteger := Obj.I['IDShift'];
+    Query.Open;
+
+    LExistingID := Query.FieldByName('ID').AsInteger;
+    Query.Close;
+
+    if LExistingID > 0 then
+    begin
+      // 2. JIKA ADA, UPDATE TANGGAL ATAU AREA NYA
+      Query.SQL.Text := 'UPDATE tabel_schedule SET IDLokasi= :l, IDZona = :z, IDArea = :a, ' +
+                        'DateAwal = :d1, DateAkhir = :d2 WHERE ID = :id';
+      Query.ParamByName('id').AsInteger := LExistingID;
+    end
+    else
+    begin
+      // 3. JIKA TIDAK ADA, INSERT BARU
+      Query.SQL.Text := 'INSERT INTO tabel_schedule (IDUser, IDLokasi, IDZona, IDArea, IDShift, DateAwal, DateAkhir) ' +
+                        'VALUES (:u, :l, :z, :a, :s, :d1, :d2)';
+      Query.ParamByName('u').AsInteger := Obj.I['IDUser'];
+      Query.ParamByName('l').AsInteger := Obj.I['IDLokasi'];
+      Query.ParamByName('s').AsInteger := Obj.I['IDShift'];
+    end;
+
+    // Parameter tambahan (selalu diupdate/insert)
+    Query.ParamByName('l').AsLargeInt := Obj.I['IDLokasi'];
+    Query.ParamByName('z').AsLargeInt := Obj.I['IDZona'];
+    Query.ParamByName('a').AsInteger  := Obj.I['IDArea'];
+    Query.ParamByName('d1').AsString  := Obj.S['DateAwal'];
+    Query.ParamByName('d2').AsString  := Obj.S['DateAkhir'];
+
+    Query.ExecSQL;
+    Result := True;
+  finally
+    Query.Free;
+  end;
+end;
+//android
 function TWorkerThread.HandleRegisterMember(AJson: String): Boolean;
 var
   Obj: ISuperObject;
@@ -390,7 +627,6 @@ begin
     end;
   end;
 end;
-
 function TWorkerThread.HandleKeluhan(AJson: String): Boolean;
 var
   Obj, ResObj: ISuperObject;
@@ -430,7 +666,6 @@ begin
       Result := false;
   end;
 end;
-
 function TWorkerThread.HandleTransaksi(AJson: String): Boolean;
 var
   Obj, ResObj: ISuperObject;

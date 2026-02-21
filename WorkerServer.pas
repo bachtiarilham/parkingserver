@@ -6,7 +6,10 @@ uses
   System.Classes, System.SysUtils, System.SyncObjs, System.Generics.Collections,
   System.IOUtils, mormot.core.base, mormot.net.async, mormot.net.http, mormot.orm.core,
   mormot.rest.sqlite3, mormot.rest.http.client, mormot.rest.server, WorkerThread,
-  WorkerSync;
+  WorkerSync,
+
+  JOSE.Builder, JOSE.Core.JWT, JOSE.Core.JWS, JOSE.Core.JWA, JOSE.Core.JWK,
+  JOSE.Core.Builder, JOSE.Consumer, JOSE.Context, JOSE.Consumer.Validators;
 
 const
   MaxWorkerThread = 4;
@@ -26,17 +29,29 @@ type
     fWorkerSync: TWorkerSync;
     fCriticalSection: TCriticalSection;
 
+    //utils
+    function ValidateToken(const AToken: string; out AUname: string): Boolean;
     procedure OnMinute(Sender: TObject);
+    function HandleRequest(Ctxt: THttpServerRequestAbstract): cardinal;
+    procedure AddToQueue(const Path, JsonData: RawUtf8);
+    //web
     function HandleBlockingLoginWeb(Ctxt: THttpServerRequestAbstract):Cardinal;
-    function HandleBlocking(Ctxt: THttpServerRequestAbstract):Cardinal;
+    function HandleBlockingMonitoringWeb(Ctxt: THttpServerRequestAbstract):Cardinal;
+    function HandleBlockingPetugasWeb(Ctxt: THttpServerRequestAbstract):Cardinal;
+    function HandleBlockingTopUpWeb(Ctxt: THttpServerRequestAbstract):Cardinal;
+    function HandleRegisterJukirWeb(Ctxt: THttpServerRequestAbstract):Cardinal;
+    function HandleSaveTarifWeb(Ctxt: THttpServerRequestAbstract):Cardinal;
+    function HandleSaveScheduleJukirWeb(Ctxt: THttpServerRequestAbstract):Cardinal;
+    function HandleUpdateProfileWeb(Ctxt: THttpServerRequestAbstract):Cardinal;
+    //android
+    function HandleBlockingLogin(Ctxt: THttpServerRequestAbstract):Cardinal;
     function HandleBlockingTopUp(Ctxt: THttpServerRequestAbstract):Cardinal;
-
     function HandleRegisterMember(Ctxt: THttpServerRequestAbstract):Cardinal;
     function HandleTransaksi(Ctxt: THttpServerRequestAbstract):Cardinal;
     function HandleKeluhan(Ctxt: THttpServerRequestAbstract):Cardinal;
-    function HandleRequest(Ctxt: THttpServerRequestAbstract): cardinal;
+    //gakkepake
     function HandleOtherRequest(Ctxt: THttpServerRequestAbstract):Cardinal; overload;
-    procedure AddToQueue(const Path, JsonData: RawUtf8);
+
   public
     constructor Create(const Port: string);
     destructor Destroy; override;
@@ -129,7 +144,39 @@ begin
   TSynLog.Add.Log(sllInfo, 'Queue HTTP Server stopped');
 end;
 
-// Terima data http
+//utils
+function TQueueHttpServer.ValidateToken(const AToken: string; out AUname: string): Boolean;
+var
+  LConsumer: IJOSEConsumer;
+  LContext: TJOSEContext;
+begin
+  Result := False;
+  AUname := '';
+
+  LConsumer := TJOSEConsumerBuilder.NewConsumer
+    .SetExpectedAlgorithms([TJOSEAlgorithmId.HS256])
+    .SetVerificationKey('saya-janji-ngoding-pakai-doa-dan-kesabaran-ekstra')
+    .SetRequireExpirationTime
+    .Build;
+
+  try
+    // Buat context dari token
+    LContext := TJOSEContext.Create(AToken, TJWTClaims);
+    try
+      // Proses dan validasi token
+      LConsumer.ProcessContext(LContext);
+
+      // Ambil klaim Subject (Uname)
+      AUname := LContext.GetClaims.Subject;
+
+      Result := True;
+    finally
+      LContext.Free;
+    end;
+  except
+    Result := False;
+  end;
+end;
 function TQueueHttpServer.HandleRequest(Ctxt: THttpServerRequestAbstract): cardinal;
 const
   PHOTO_BASE_PATH = 'D:\Photo\Uploads\';
@@ -147,19 +194,36 @@ begin
     Ctxt.OutContentType := JSON_CONTENT_TYPE_HEADER_VAR;
     if Ctxt.Method = 'POST' then begin
       var path := Utf8ToString(Ctxt.Url);
+      //web
       if CompareText('/api/web/login', path) = 0 then
         Result := HandleBlockingLoginWeb(Ctxt)
+      else if CompareText('/api/web/register/jukir', path) = 0 then
+        Result := HandleRegisterJukirWeb(Ctxt)
+      else if CompareText('/api/web/monitoring', path) = 0 then
+        Result := HandleBlockingMonitoringWeb(Ctxt)
+      else if CompareText('/api/web/petugas', path) = 0 then
+        Result := HandleBlockingPetugasWeb(Ctxt)
+      else if CompareText('/api/web/topup', path) = 0 then
+        Result := HandleBlockingTopUpWeb(Ctxt)
+      else if CompareText('/api/web/updateprofil', path) = 0 then
+        Result := HandleUpdateProfileWeb(Ctxt)
+      else if CompareText('/api/web/savetarif', path) = 0 then
+        Result := HandleSaveTarifWeb(Ctxt)
+      else if CompareText('/api/web/saveschedule', path) = 0 then
+        Result := HandleSaveScheduleJukirWeb(Ctxt)
+
+      //android
       else if CompareText('/api/register/member', path) = 0 then
         Result := HandleRegisterMember(Ctxt)
       else if CompareText('/api/login', path) = 0 then
-        Result := HandleBlocking(Ctxt)
+        Result := HandleBlockingLogin(Ctxt)
       else if CompareText('/api/topup', path) = 0 then
         Result := HandleBlockingTopUp(Ctxt)
       else if CompareText('/api/keluhan', path) = 0 then
         Result := HandleKeluhan(Ctxt)
       else if path.StartsWith('/api/transaksi') then
       begin
-      LFileName := '';
+      LFileName  := '';
       // 1. Parse string JSON dari Body Request
       LJsonObject := TJSONObject.ParseJSONValue(Ctxt.InContent) as TJSONObject;
       if Assigned(LJsonObject) then
@@ -224,93 +288,6 @@ begin
     end;
   end;
 end;
-
-function TQueueHttpServer.HandleBlockingLoginWeb(Ctxt: THttpServerRequestAbstract): Cardinal;
-begin
-  Ctxt.OutContentType := JSON_CONTENT_TYPE;
-
-  try
-//    Ctxt.OutContent := '{"status":"login processed","timestamp":"' +
-//                    DateTimeToIso8601Text(Now, 'T', true) + '"}';
-
-    Ctxt.OutContent := DM.HandleLoginWeb(Utf8ToString(Ctxt.InContent));
-    Ctxt.RespStatus := HTTP_SUCCESS;
-    Result := HTTP_SUCCESS;
-  except on E:Exception do
-    Result := HTTP_NOTFOUND;
-  end;
-end;
-
-function TQueueHttpServer.HandleBlocking(Ctxt: THttpServerRequestAbstract): Cardinal;
-begin
-  Ctxt.OutContentType := JSON_CONTENT_TYPE;
-
-  try
-//    Ctxt.OutContent := '{"status":"login processed","timestamp":"' +
-//                    DateTimeToIso8601Text(Now, 'T', true) + '"}';
-
-    Ctxt.OutContent := DM.HandleLogin(Utf8ToString(Ctxt.InContent));
-    Ctxt.RespStatus := HTTP_SUCCESS;
-    Result := HTTP_SUCCESS;
-  except on E:Exception do
-    Result := HTTP_NOTFOUND;
-  end;
-end;
-
-function TQueueHttpServer.HandleBlockingTopUp(Ctxt: THttpServerRequestAbstract): Cardinal;
-begin
-  Ctxt.OutContentType := JSON_CONTENT_TYPE;
-
-  try
-//    Ctxt.OutContent := '{"status":"login processed","timestamp":"' +
-//                    DateTimeToIso8601Text(Now, 'T', true) + '"}';
-
-    Ctxt.OutContent := DM.HandleTopUp(Utf8ToString(Ctxt.InContent));
-    Ctxt.RespStatus := HTTP_SUCCESS;
-    Result := HTTP_SUCCESS;
-  except on E:Exception do
-    Result := HTTP_NOTFOUND;
-  end;
-end;
-
-function TQueueHttpServer.HandleRegisterMember(Ctxt: THttpServerRequestAbstract): Cardinal;
-begin
-  AddToQueue(Ctxt.Url, Ctxt.InContent);
-  Ctxt.OutContentType := JSON_CONTENT_TYPE;
-  Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
-  Ctxt.RespStatus := HTTP_SUCCESS; // Accepted
-  Result := HTTP_SUCCESS;
-end;
-
-function TQueueHttpServer.HandleTransaksi(Ctxt: THttpServerRequestAbstract): Cardinal;
-begin
-  AddToQueue(Ctxt.Url, Ctxt.InContent);
-  Ctxt.OutContentType := JSON_CONTENT_TYPE;
-  Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
-  Ctxt.RespStatus := HTTP_SUCCESS; // Accepted
-  Result := HTTP_SUCCESS;
-end;
-
-function TQueueHttpServer.HandleKeluhan(Ctxt: THttpServerRequestAbstract): Cardinal;
-begin
-  AddToQueue(Ctxt.Url, Ctxt.InContent);
-  Ctxt.OutContentType := JSON_CONTENT_TYPE;
-  Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
-  Ctxt.RespStatus := HTTP_SUCCESS; // Accepted
-  Result := HTTP_SUCCESS;
-end;
-
-function TQueueHttpServer.HandleOtherRequest(Ctxt: THttpServerRequestAbstract):Cardinal;
-begin
-  // Add to queue for processing
-  AddToQueue(Ctxt.Url, Ctxt.InContent);
-
-  Ctxt.OutContentType := JSON_CONTENT_TYPE;
-  Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
-  Ctxt.RespStatus := HTTP_ACCEPTED; // Accepted
-  Result := HTTP_ACCEPTED;
-end;
-
 procedure TQueueHttpServer.AddToQueue(const Path, JsonData: RawUtf8);
 var
   queueItem: TRequestQueue;
@@ -333,7 +310,6 @@ begin
   end;
 
 end;
-
 procedure TQueueHttpServer.OnMinute(Sender: TObject);
 begin
   fQueueDb.DB.Lock;
@@ -342,6 +318,390 @@ begin
   finally
     fQueueDb.DB.UnLock;
   end;
+end;
+
+//web
+//blocking
+function TQueueHttpServer.HandleBlockingLoginWeb(Ctxt: THttpServerRequestAbstract): Cardinal;
+begin
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+
+  try
+//    Ctxt.OutContent := '{"status":"login processed","timestamp":"' +
+//                    DateTimeToIso8601Text(Now, 'T', true) + '"}';
+
+    Ctxt.OutContent := DM.HandleLoginWeb(Utf8ToString(Ctxt.InContent));
+    Ctxt.RespStatus := HTTP_SUCCESS;
+    Result := HTTP_SUCCESS;
+  except on E:Exception do
+    Result := HTTP_NOTFOUND;
+  end;
+end;
+function TQueueHttpServer.HandleBlockingTopUpWeb(Ctxt: THttpServerRequestAbstract): Cardinal;
+var
+  vToken, vNIK: string;
+  LFullHeaders, LAuthValue: RawUtf8;
+
+begin
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+
+  LFullHeaders := Ctxt.InHeaders;
+  if GetHeader(LFullHeaders, 'Authorization', LAuthValue) then
+  begin
+    vToken := Utf8ToString(LAuthValue);
+    // 3. Buang tulisan 'Bearer ' jika ada
+    if Pos('Bearer ', vToken) = 1 then
+      Delete(vToken, 1, 7);
+    vToken := Trim(vToken);
+  end;
+
+  // 2. Validasi Token
+  if (vToken = '') or (not ValidateToken(vToken, vNIK)) then
+  begin
+    Ctxt.OutContent := '{"status":"error", "message":"Sesi habis atau akses ditolak. Silakan login kembali."}';
+    Ctxt.RespStatus := HTTP_UNAUTHORIZED; // 401
+    Exit(HTTP_UNAUTHORIZED);
+  end;
+
+  try
+    Ctxt.OutContent := DM.HandleBlockingTopUpWeb(Utf8ToString(Ctxt.InContent));
+    Ctxt.RespStatus := HTTP_SUCCESS;
+    Result := HTTP_SUCCESS;
+  except
+    on E: Exception do
+    begin
+      Ctxt.OutContent := '{"status":"error", "message":"' + E.Message + '"}';
+      Ctxt.RespStatus := HTTP_NOTFOUND;
+      Result := HTTP_NOTFOUND;
+    end;
+  end;
+end;
+function TQueueHttpServer.HandleBlockingMonitoringWeb(Ctxt: THttpServerRequestAbstract): Cardinal;
+var
+  vToken, vNIK: string;
+  LFullHeaders, LAuthValue: RawUtf8;
+begin
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+
+  // 1. Ambil mentahan semua header
+  LFullHeaders := Ctxt.InHeaders;
+  // 2. Gunakan fungsi GetHeader (dari unit mormot.net.http)
+  // untuk mencari isi "Authorization" secara otomatis
+  if GetHeader(LFullHeaders, 'Authorization', LAuthValue) then
+  begin
+    vToken := Utf8ToString(LAuthValue);
+    // 3. Buang tulisan 'Bearer ' jika ada
+    if Pos('Bearer ', vToken) = 1 then
+      Delete(vToken, 1, 7);
+    vToken := Trim(vToken);
+  end;
+
+  // 2. Validasi Token
+  if (vToken = '') or (not ValidateToken(vToken, vNIK)) then
+  begin
+    Ctxt.OutContent := '{"status":"error", "message":"Sesi habis atau akses ditolak. Silakan login kembali."}';
+    Ctxt.RespStatus := HTTP_UNAUTHORIZED; // 401
+    Exit(HTTP_UNAUTHORIZED);
+  end;
+
+  try
+    // Kamu bisa mengirimkan vNIK ke DM jika diperlukan untuk filter data
+    Ctxt.OutContent := DM.HandleBlockingMonitoring(Utf8ToString(Ctxt.InContent));
+    Ctxt.RespStatus := HTTP_SUCCESS;
+    Result := HTTP_SUCCESS;
+  except
+    on E: Exception do
+    begin
+      Ctxt.OutContent := '{"status":"error", "message":"' + E.Message + '"}';
+      Ctxt.RespStatus := HTTP_NOTFOUND;
+      Result := HTTP_NOTFOUND;
+    end;
+  end;
+end;
+function TQueueHttpServer.HandleBlockingPetugasWeb(Ctxt: THttpServerRequestAbstract): Cardinal;
+var
+  vToken, vNIK: string;
+  LFullHeaders, LAuthValue: RawUtf8;
+begin
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+
+  // 1. Ambil mentahan semua header
+  LFullHeaders := Ctxt.InHeaders;
+  // 2. Gunakan fungsi GetHeader (dari unit mormot.net.http)
+  // untuk mencari isi "Authorization" secara otomatis
+  if GetHeader(LFullHeaders, 'Authorization', LAuthValue) then
+  begin
+    vToken := Utf8ToString(LAuthValue);
+    // 3. Buang tulisan 'Bearer ' jika ada
+    if Pos('Bearer ', vToken) = 1 then
+      Delete(vToken, 1, 7);
+    vToken := Trim(vToken);
+  end;
+
+  // 2. Validasi Token
+  if (vToken = '') or (not ValidateToken(vToken, vNIK)) then
+  begin
+    Ctxt.OutContent := '{"status":"error", "message":"Sesi habis atau akses ditolak. Silakan login kembali."}';
+    Ctxt.RespStatus := HTTP_UNAUTHORIZED; // 401
+    Exit(HTTP_UNAUTHORIZED);
+  end;
+
+  try
+    // Kamu bisa mengirimkan vNIK ke DM jika diperlukan untuk filter data
+    Ctxt.OutContent := DM.HandleBlockingPetugas(Utf8ToString(Ctxt.InContent));
+    Ctxt.RespStatus := HTTP_SUCCESS;
+    Result := HTTP_SUCCESS;
+  except
+    on E: Exception do
+    begin
+      Ctxt.OutContent := '{"status":"error", "message":"' + E.Message + '"}';
+      Ctxt.RespStatus := HTTP_NOTFOUND;
+      Result := HTTP_NOTFOUND;
+    end;
+  end;
+end;
+//nonblocking
+function TQueueHttpServer.HandleRegisterJukirWeb(Ctxt: THttpServerRequestAbstract): Cardinal;
+var
+  vToken, vNIK: string;
+  LFullHeaders, LAuthValue: RawUtf8;
+begin
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+
+  // 1. Ambil mentahan semua header
+  LFullHeaders := Ctxt.InHeaders;
+  // 2. Gunakan fungsi GetHeader (dari unit mormot.net.http)
+  // untuk mencari isi "Authorization" secara otomatis
+  if GetHeader(LFullHeaders, 'Authorization', LAuthValue) then
+  begin
+    vToken := Utf8ToString(LAuthValue);
+    // 3. Buang tulisan 'Bearer ' jika ada
+    if Pos('Bearer ', vToken) = 1 then
+      Delete(vToken, 1, 7);
+    vToken := Trim(vToken);
+  end;
+
+  // 2. Validasi Token
+  if (vToken = '') or (not ValidateToken(vToken, vNIK)) then
+  begin
+    Ctxt.OutContent := '{"status":"error", "message":"Sesi habis atau akses ditolak. Silakan login kembali."}';
+    Ctxt.RespStatus := HTTP_UNAUTHORIZED; // 401
+    Exit(HTTP_UNAUTHORIZED);
+  end;
+
+  try
+    // Kamu bisa mengirimkan vNIK ke DM jika diperlukan untuk filter data
+    AddToQueue(Ctxt.Url, Ctxt.InContent);
+    Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
+    Ctxt.RespStatus := HTTP_SUCCESS;
+    Result := HTTP_SUCCESS;
+  except
+    on E: Exception do
+    begin
+      Ctxt.OutContent := '{"status":"error", "message":"' + E.Message + '"}';
+      Ctxt.RespStatus := HTTP_NOTFOUND;
+      Result := HTTP_NOTFOUND;
+    end;
+  end;
+end;
+function TQueueHttpServer.HandleUpdateProfileWeb(Ctxt: THttpServerRequestAbstract): Cardinal;
+var
+  vToken, vNIK: string;
+  LFullHeaders, LAuthValue: RawUtf8;
+begin
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+
+  // 1. Ambil mentahan semua header
+  LFullHeaders := Ctxt.InHeaders;
+  // 2. Gunakan fungsi GetHeader (dari unit mormot.net.http)
+  // untuk mencari isi "Authorization" secara otomatis
+  if GetHeader(LFullHeaders, 'Authorization', LAuthValue) then
+  begin
+    vToken := Utf8ToString(LAuthValue);
+    // 3. Buang tulisan 'Bearer ' jika ada
+    if Pos('Bearer ', vToken) = 1 then
+      Delete(vToken, 1, 7);
+    vToken := Trim(vToken);
+  end;
+
+  // 2. Validasi Token
+  if (vToken = '') or (not ValidateToken(vToken, vNIK)) then
+  begin
+    Ctxt.OutContent := '{"status":"error", "message":"Sesi habis atau akses ditolak. Silakan login kembali."}';
+    Ctxt.RespStatus := HTTP_UNAUTHORIZED; // 401
+    Exit(HTTP_UNAUTHORIZED);
+  end;
+
+  try
+    // Kamu bisa mengirimkan vNIK ke DM jika diperlukan untuk filter data
+    AddToQueue(Ctxt.Url, Ctxt.InContent);
+    Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
+    Ctxt.RespStatus := HTTP_SUCCESS;
+    Result := HTTP_SUCCESS;
+  except
+    on E: Exception do
+    begin
+      Ctxt.OutContent := '{"status":"error", "message":"' + E.Message + '"}';
+      Ctxt.RespStatus := HTTP_NOTFOUND;
+      Result := HTTP_NOTFOUND;
+    end;
+  end;
+end;
+function TQueueHttpServer.HandleSaveTarifWeb(Ctxt: THttpServerRequestAbstract): Cardinal;
+var
+  vToken, vNIK: string;
+  LFullHeaders, LAuthValue: RawUtf8;
+begin
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+
+  // 1. Ambil mentahan semua header
+  LFullHeaders := Ctxt.InHeaders;
+  // 2. Gunakan fungsi GetHeader (dari unit mormot.net.http)
+  // untuk mencari isi "Authorization" secara otomatis
+  if GetHeader(LFullHeaders, 'Authorization', LAuthValue) then
+  begin
+    vToken := Utf8ToString(LAuthValue);
+    // 3. Buang tulisan 'Bearer ' jika ada
+    if Pos('Bearer ', vToken) = 1 then
+      Delete(vToken, 1, 7);
+    vToken := Trim(vToken);
+  end;
+
+  // 2. Validasi Token
+  if (vToken = '') or (not ValidateToken(vToken, vNIK)) then
+  begin
+    Ctxt.OutContent := '{"status":"error", "message":"Sesi habis atau akses ditolak. Silakan login kembali."}';
+    Ctxt.RespStatus := HTTP_UNAUTHORIZED; // 401
+    Exit(HTTP_UNAUTHORIZED);
+  end;
+
+  try
+    // Kamu bisa mengirimkan vNIK ke DM jika diperlukan untuk filter data
+    AddToQueue(Ctxt.Url, Ctxt.InContent);
+    Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
+    Ctxt.RespStatus := HTTP_SUCCESS;
+    Result := HTTP_SUCCESS;
+  except
+    on E: Exception do
+    begin
+      Ctxt.OutContent := '{"status":"error", "message":"' + E.Message + '"}';
+      Ctxt.RespStatus := HTTP_NOTFOUND;
+      Result := HTTP_NOTFOUND;
+    end;
+  end;
+end;
+function TQueueHttpServer.HandleSaveScheduleJukirWeb(Ctxt: THttpServerRequestAbstract): Cardinal;
+var
+  vToken, vNIK: string;
+  LFullHeaders, LAuthValue: RawUtf8;
+begin
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+
+  // 1. Ambil mentahan semua header
+  LFullHeaders := Ctxt.InHeaders;
+  // 2. Gunakan fungsi GetHeader (dari unit mormot.net.http)
+  // untuk mencari isi "Authorization" secara otomatis
+  if GetHeader(LFullHeaders, 'Authorization', LAuthValue) then
+  begin
+    vToken := Utf8ToString(LAuthValue);
+    // 3. Buang tulisan 'Bearer ' jika ada
+    if Pos('Bearer ', vToken) = 1 then
+      Delete(vToken, 1, 7);
+    vToken := Trim(vToken);
+  end;
+
+  // 2. Validasi Token
+  if (vToken = '') or (not ValidateToken(vToken, vNIK)) then
+  begin
+    Ctxt.OutContent := '{"status":"error", "message":"Sesi habis atau akses ditolak. Silakan login kembali."}';
+    Ctxt.RespStatus := HTTP_UNAUTHORIZED; // 401
+    Exit(HTTP_UNAUTHORIZED);
+  end;
+
+  try
+    // Kamu bisa mengirimkan vNIK ke DM jika diperlukan untuk filter data
+    AddToQueue(Ctxt.Url, Ctxt.InContent);
+    Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
+    Ctxt.RespStatus := HTTP_SUCCESS;
+    Result := HTTP_SUCCESS;
+  except
+    on E: Exception do
+    begin
+      Ctxt.OutContent := '{"status":"error", "message":"' + E.Message + '"}';
+      Ctxt.RespStatus := HTTP_NOTFOUND;
+      Result := HTTP_NOTFOUND;
+    end;
+  end;
+end;
+
+//android
+//blocking
+function TQueueHttpServer.HandleBlockingLogin(Ctxt: THttpServerRequestAbstract): Cardinal;
+begin
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+
+  try
+//    Ctxt.OutContent := '{"status":"login processed","timestamp":"' +
+//                    DateTimeToIso8601Text(Now, 'T', true) + '"}';
+
+    Ctxt.OutContent := DM.HandleLogin(Utf8ToString(Ctxt.InContent));
+    Ctxt.RespStatus := HTTP_SUCCESS;
+    Result := HTTP_SUCCESS;
+  except on E:Exception do
+    Result := HTTP_NOTFOUND;
+  end;
+end;
+function TQueueHttpServer.HandleBlockingTopUp(Ctxt: THttpServerRequestAbstract): Cardinal;
+begin
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+
+  try
+//    Ctxt.OutContent := '{"status":"login processed","timestamp":"' +
+//                    DateTimeToIso8601Text(Now, 'T', true) + '"}';
+
+    Ctxt.OutContent := DM.HandleTopUp(Utf8ToString(Ctxt.InContent));
+    Ctxt.RespStatus := HTTP_SUCCESS;
+    Result := HTTP_SUCCESS;
+  except on E:Exception do
+    Result := HTTP_NOTFOUND;
+  end;
+end;
+//nonblocking
+function TQueueHttpServer.HandleRegisterMember(Ctxt: THttpServerRequestAbstract): Cardinal;
+begin
+  AddToQueue(Ctxt.Url, Ctxt.InContent);
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+  Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
+  Ctxt.RespStatus := HTTP_SUCCESS; // Accepted
+  Result := HTTP_SUCCESS;
+end;
+function TQueueHttpServer.HandleTransaksi(Ctxt: THttpServerRequestAbstract): Cardinal;
+begin
+  AddToQueue(Ctxt.Url, Ctxt.InContent);
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+  Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
+  Ctxt.RespStatus := HTTP_SUCCESS; // Accepted
+  Result := HTTP_SUCCESS;
+end;
+function TQueueHttpServer.HandleKeluhan(Ctxt: THttpServerRequestAbstract): Cardinal;
+begin
+  AddToQueue(Ctxt.Url, Ctxt.InContent);
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+  Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
+  Ctxt.RespStatus := HTTP_SUCCESS; // Accepted
+  Result := HTTP_SUCCESS;
+end;
+
+//gakepake
+function TQueueHttpServer.HandleOtherRequest(Ctxt: THttpServerRequestAbstract):Cardinal;
+begin
+  // Add to queue for processing
+  AddToQueue(Ctxt.Url, Ctxt.InContent);
+
+  Ctxt.OutContentType := JSON_CONTENT_TYPE;
+  Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
+  Ctxt.RespStatus := HTTP_ACCEPTED; // Accepted
+  Result := HTTP_ACCEPTED;
 end;
 
 end.
