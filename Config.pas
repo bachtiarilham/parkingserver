@@ -18,6 +18,7 @@ type
     fServerPort: String;
     dbPort : Integer;
     CommandTimeout, ConnectionTimeout: Word;
+    FCMProjectId : String;
 
     rootPath: String;
     constructor Create;
@@ -42,6 +43,7 @@ begin
   dbName:= ReadString('Config', 'Database', 'parkir');
   dbPort := ReadInteger('Config', 'Port', 0);  // 0=default
   fServerPort := ReadString('Config', 'ServerPort', '80');
+  FCMProjectId := 'parking-ae72e';
 
 
 end;

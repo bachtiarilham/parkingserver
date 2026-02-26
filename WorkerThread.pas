@@ -1,4 +1,4 @@
-unit WorkerThread;
+﻿unit WorkerThread;
 
 interface
 
@@ -6,9 +6,27 @@ uses System.Classes, System.NetEncoding, System.IOUtils, System.SysUtils, System
   System.Generics.Collections, Uni, MySqlUniProvider, SQLServerUniProvider,
   mormot.core.base,
   mormot.orm.core,
+  mormot.core.log,
   mormot.net.http,
   mormot.rest.sqlite3,
+  mormot.rest.http.client,
   global,
+
+  mormot.core.text,
+  mormot.core.json,
+  mormot.net.client,
+  mormot.core.variants,
+  mormot.core.buffers,
+  mormot.crypt.secure,
+//
+//  JOSE.Builder,
+//  JOSE.Core.JWT,
+//  JOSE.Core.JWS,
+//  JOSE.Core.JWA,
+//  JOSE.Core.JWK,
+  mormot.crypt.rsa,
+  mormot.crypt.core,
+  mormot.crypt.jwt,
 
   System.Types, System.UITypes,
   //qr
@@ -28,24 +46,29 @@ type
     fQueueDb: TRestServerDB;
     fThreadId: Integer;
     fCriticalSection: TCriticalSection;
-
     fConn: TUniConnection;
 
     //utils
     procedure ProcessQueueItem(const Item: TRequestQueue);
-    function SaveToSqlServer(const APath, AJson: RawUtf8): Boolean;
-    function GenerateQRToStream(const APlatNomor: string): TMemoryStream;
+    function  SaveToSqlServer(const APath, AJson: RawUtf8): Boolean;
+    function  GenerateQRToStream(const APlatNomor: string): TMemoryStream;
+    procedure SendTopUpRequestNotification(AIDJukir: Integer; ANamaJukir: String; AJumlah: Integer; AIDRequest: Integer);
+    function  GetFCMTokenSCO(AIDJukir: Integer): string;
 
     //android
     function HandleTransaksi(AJson: String):Boolean;
     function HandleKeluhan(AJson: String):Boolean;
     function HandleRegisterMember(AJson: String):Boolean;
+    function HandleFCMToken(AJson: String):Boolean;
+    function HandleTopUpRequest(AJson: String):Boolean;
+    function HandleTopUpApprove(AJson: String):Boolean;
 
     //web
     function HandleRegisterJukirWeb(AJson: String):Boolean;
     function HandleUpdateProfileWeb(AJson: String):Boolean;
     function HandleSaveScheduleJukirWeb(AJson: String):Boolean;
     function HandleSaveTarifWeb(AJson: String):Boolean;
+    function HandleSaveParlokWeb(AJson: String):Boolean;
 
   protected
     procedure Execute; override;
@@ -54,11 +77,24 @@ type
     destructor Destroy; override;
   end;
 
-implementation
+  //public utils
+  procedure SendToToken(const ADeviceToken, ATitle, ABody: string;
+    const ANominal: Integer = 0; const ASaldoAkhir: Integer = 0;
+    const AType: string = '';
+    const ANamaJukir: string = '';
+    const AIDRequest: string = '';
+    const AIDJukir: string = '');
+  function BuildJWT(const AEmail, APrivateKey: RawUtf8): RawUtf8;
+  procedure RefreshFCMToken;
 
-uses WinApi.ActiveX, mormot.db.raw.sqlite3, mormot.core.os, mormot.core.datetime,
-  mormot.core.log, mormot.core.unicode, mormot.orm.base, mormot.core.rtti,
+implementation
+uses WinApi.ActiveX, mormot.db.raw.sqlite3, mormot.core.os, mormot.core.datetime, mormot.core.unicode, mormot.orm.base, mormot.core.rtti,
   System.DateUtils, config, SuperObject, Data.DB;
+
+var
+  GFCMProjectId: string = '';
+  GFCMAccessToken: string = '';
+  GFCMTokenExpiry: TDateTime = 0;
 
 const
   connStr = 'Provider=SQLOLEDB.1;Password=%s;Persist Security Info=True;User ID=%s;Initial Catalog=%s;Data Source=%s';
@@ -90,6 +126,15 @@ var
   i: Integer;
 begin
   CoInitialize(Nil);
+
+//  // === TEST FCM TOKEN - HAPUS SETELAH TEST ===
+//  RefreshFCMToken;
+//  if GFCMAccessToken <> '' then
+//    TSynLog.Add.Log(sllInfo, 'FCM TOKEN OK: %', [GFCMAccessToken])
+//  else
+//    TSynLog.Add.Log(sllError, 'FCM TOKEN GAGAL');
+//  SendToToken('f4-_K4reRuSa52WVkfG2PB:APA91bEngvIZ87jXht4F9Q5PDM53Yq3Xv0da0GFgzedbDae19gNDb2wCNC3FcaMDZojG7Wndnoshj7t0C_aCIQsZEbYfDXTYixLCtpDr_177oocIVnAD0Ww', 'Test Notif', 'Halo dari Delphi!');
+//  // === END TEST ===
 
   fConn := TUniConnection.Create(nil);
   fConn.Pooling := true;
@@ -287,12 +332,23 @@ begin
       Result := HandleKeluhan(Json)
     else if CompareText(Path, '/api/register/member') = 0 then
       Result := HandleRegisterMember(Json)
+    else if CompareText(Path, '/api/fcmtoken') = 0 then
+      Result := HandleFCMToken(Json)
+    else if CompareText(Path, '/api/topup/request') = 0 then
+      Result := HandleTopUpRequest(Json)
+    else if CompareText(Path, '/api/topup/approve') = 0 then
+      Result := HandleTopUpApprove(Json)
 
     //web
     else if CompareText(Path, '/api/web/register/jukir') = 0 then
       Result := HandleRegisterJukirWeb(Json)
     else if CompareText(Path, '/api/web/updateprofil') = 0 then
       Result := HandleUpdateProfileWeb(Json)
+    else if CompareText(Path, '/api/web/addparlok') = 0 then
+      Result := HandleSaveParlokWeb(Json)
+    else if CompareText(Path, '/api/web/savetarif') = 0 then
+      Result := HandleSaveParlokWeb(Json)
+
 
     else Result := true;
   except
@@ -314,6 +370,202 @@ begin
     end;
   end;
   Result := Conn.Connected;
+end;
+function BuildJWT(const AEmail, APrivateKey: RawUtf8): RawUtf8;
+var
+  LHeader, LClaims, LSignInput, LSig: RawUtf8;
+  LNow: Int64;
+  LRsa: TRsa;
+begin
+  Result := '';
+  LNow := DateTimeToUnixTime(NowUtc);
+
+  // Ganti BinToBase64Uri -> BinToBase64uri (huruf kecil) atau pakai ini:
+  LHeader := BinToBase64uri('{"alg":"RS256","typ":"JWT"}');
+
+  LClaims := BinToBase64uri(FormatUtf8(
+    '{"iss":"%",' +
+    '"sub":"%",' +
+    '"aud":"https://oauth2.googleapis.com/token",' +
+    '"scope":"https://www.googleapis.com/auth/firebase.messaging",' +
+    '"iat":%,' +
+    '"exp":%}',
+    [AEmail, AEmail, LNow, LNow + 3600]));
+
+  LSignInput := LHeader + '.' + LClaims;
+
+  LRsa := TRsa.Create;
+  try
+    if not LRsa.LoadFromPrivateKeyPem(Utf8ToString(APrivateKey)) then begin
+      TSynLog.Add.Log(sllError, 'FCM: Gagal load private key');
+      Exit;
+    end;
+
+    // Fix: Sign pakai SHA256 digest dulu, baru sign
+    var LDigest: THash512Rec;
+    FillZero(LDigest.b);
+    SHA256Weak(LSignInput, LDigest.Lo); // isi 32 byte pertama dengan SHA256
+    LSig := BinToBase64uri(LRsa.Sign(@LDigest, hfSHA256));
+
+    Result := LSignInput + '.' + LSig;
+  finally
+    LRsa.Free;
+  end;
+end;
+procedure RefreshFCMToken;
+var
+  LJson: RawUtf8;
+  LObj: TDocVariantData;
+  LEmail, LPrivKey: RawUtf8;
+  LJWT: RawUtf8;
+  HttpClient: TSimpleHttpClient;
+  PostData, Response: RawUtf8;
+  StatusCode: Integer;
+  ServiceAccountPath: string;
+begin
+  // Cek apakah token masih valid (kurang 5 menit dari expiry)
+  if (GFCMAccessToken <> '') and (Now < GFCMTokenExpiry - 5/1440) then
+    Exit;
+  GFCMProjectId := Cfg.FCMProjectId;  // 'parking-ae72e'
+  ServiceAccountPath := Cfg.rootPath + 'parking-ae72e-firebase-adminsdk-fbsvc-2d083ccb02.json';
+  if not FileExists(ServiceAccountPath) then begin
+    TSynLog.Add.Log(sllError, 'FCM: Service account JSON not found: %', [ServiceAccountPath]);
+    Exit;
+  end;
+  // Baca JSON file
+  LJson := RawUtf8(TFile.ReadAllText(ServiceAccountPath));
+  if not LObj.InitJson(LJson) then begin
+    TSynLog.Add.Log(sllError, 'FCM: Failed to parse service account JSON');
+    Exit;
+  end;
+  LEmail  := LObj.U['client_email'];
+  LPrivKey := LObj.U['private_key'];
+  GFCMProjectId := Utf8ToString(LObj.U['project_id']);
+  // Build JWT
+  LJWT := BuildJWT(LEmail, LPrivKey);
+  if LJWT = '' then begin
+    TSynLog.Add.Log(sllError, 'FCM: Failed to build JWT');
+    Exit;
+  end;
+  // Exchange JWT -> Access Token
+  PostData := 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + LJWT;
+  HttpClient := TSimpleHttpClient.Create(false);
+  try
+    StatusCode := HttpClient.Request(
+      'https://oauth2.googleapis.com/token',
+      'POST',
+      '',
+      PostData,
+      'application/x-www-form-urlencoded',
+      0
+    );
+    Response := HttpClient.Body;
+    if StatusCode = 200 then begin
+      LObj.InitJson(Response);
+      GFCMAccessToken := Utf8ToString(LObj.U['access_token']);
+      GFCMTokenExpiry := NowUtc + 55/1440; // ~55 menit
+      TSynLog.Add.Log(sllInfo, 'FCM: Access token refreshed OK');
+    end else
+      TSynLog.Add.Log(sllError, 'FCM: Token exchange failed [%]: %', [StatusCode, Response]);
+  finally
+    HttpClient.Free;
+  end;
+end;
+procedure SendToToken(const ADeviceToken, ATitle, ABody: string;
+  const ANominal: Integer = 0;
+  const ASaldoAkhir: Integer = 0;
+  const AType: string = '';
+  const ANamaJukir: string = '';
+  const AIDRequest: string = '';
+  const AIDJukir: string = '');
+var
+  HttpClient: TSimpleHttpClient;
+  Url, RequestBody, Header: RawUtf8;
+  StatusCode: integer;
+begin
+  RefreshFCMToken;
+  if GFCMAccessToken = '' then Exit;
+
+  if (ANominal > 0) or (ASaldoAkhir > 0) then
+    RequestBody := FormatUtf8(
+      '{"message":{"token":"%",' +
+      '"notification":{"title":"%","body":"%"},' +
+      '"data":{"nominal":"%","saldo_akhir":"%","type":"%",' +
+      '"nama_jukir":"%","id_request":"%","id_jukir":"%"}}}',
+      [ADeviceToken, ATitle, ABody, ANominal, ASaldoAkhir, AType,
+       ANamaJukir, AIDRequest, AIDJukir])
+  else
+    RequestBody := FormatUtf8(
+      '{"message":{"token":"%",' +
+      '"notification":{"title":"%","body":"%"},' +
+      '"data":{"type":"%","nama_jukir":"%","id_request":"%","id_jukir":"%"}}}',
+      [ADeviceToken, ATitle, ABody, AType, ANamaJukir, AIDRequest, AIDJukir]);
+
+  Url := FormatUtf8(
+    'https://fcm.googleapis.com/v1/projects/%/messages:send',
+    [GFCMProjectId]);
+  Header := 'Authorization: Bearer ' + RawUtf8(GFCMAccessToken);
+  HttpClient := TSimpleHttpClient.Create(false);
+  try
+    StatusCode := HttpClient.Request(Url, 'POST', Header, RequestBody,
+      'application/json', 0);
+
+    TSynLog.Add.Log(sllInfo, 'FCM SendToToken StatusCode=% Body=%', [StatusCode, HttpClient.Body]);
+
+    if StatusCode <> 200 then
+      TSynLog.Add.Log(sllError, 'FCM Error [%]: %', [StatusCode, HttpClient.Body]);
+  finally
+    HttpClient.Free;
+  end;
+end;
+function TWorkerThread.GetFCMTokenSCO(AIDJukir: Integer): string;
+var
+  Query: TUniQuery;
+begin
+  Result := '';
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn;
+    Query.SQL.Text :=
+      'SELECT um.FCMToken ' +
+      'FROM user_hirarki uh ' +
+      'JOIN user_master um ON um.ID = uh.IDSCO ' +
+      'WHERE uh.IDJukir = :idjukir ' +
+      'LIMIT 1';
+    Query.ParamByName('idjukir').AsInteger := AIDJukir;
+    Query.Open;
+    if not Query.IsEmpty then
+      Result := Query.FieldByName('FCMToken').AsString;
+    Query.Close;
+  finally
+    Query.Free;
+  end;
+end;
+procedure TWorkerThread.SendTopUpRequestNotification(AIDJukir: Integer; ANamaJukir: String; AJumlah: Integer; AIDRequest: Integer);
+var
+  LFCMToken: string;
+begin
+  LFCMToken := GetFCMTokenSCO(AIDJukir);
+  if LFCMToken = '' then
+  begin
+//    TSynLog.Add.Log(sllError, 'SendTopUpRequest: FCM Token SCO tidak ditemukan untuk IDJukir=%', [AIDJukir]);
+    Exit;
+  end;
+
+//  TSynLog.Add.Log(sllInfo, 'SendTopUpRequest: Token=%, IDJukir=%, Jumlah=%, IDRequest=%',
+//    [LFCMToken, AIDJukir, AJumlah, AIDRequest]);
+
+  SendToToken(
+    LFCMToken,
+    'Permintaan Top Up',
+    ANamaJukir + ' meminta top up sebesar Rp ' + IntToStr(AJumlah),
+    AJumlah,
+    0,
+    'topup_request',
+    ANamaJukir,
+    IntToStr(AIDRequest),
+    IntToStr(AIDJukir)
+  );
 end;
 
 //web
@@ -492,47 +744,129 @@ begin
   Result := False;
   Obj := SO(AJson);
   if Obj = nil then Exit;
-
   Query := TUniQuery.Create(nil);
   try
     Query.Connection := fConn;
-
     // 1. CARI APAKAH JADWAL SUDAH ADA
-    // Kita cek berdasarkan IDUser, IDLokasi, dan IDShift
     Query.SQL.Text := 'SELECT ID FROM tabel_schedule WHERE IDUser = :u AND IDLokasi = :l AND IDShift = :s LIMIT 1';
     Query.ParamByName('u').AsInteger := Obj.I['IDUser'];
     Query.ParamByName('l').AsInteger := Obj.I['IDLokasi'];
     Query.ParamByName('s').AsInteger := Obj.I['IDShift'];
     Query.Open;
-
     LExistingID := Query.FieldByName('ID').AsInteger;
     Query.Close;
 
     if LExistingID > 0 then
     begin
-      // 2. JIKA ADA, UPDATE TANGGAL ATAU AREA NYA
-      Query.SQL.Text := 'UPDATE tabel_schedule SET IDLokasi= :l, IDZona = :z, IDArea = :a, ' +
+      // 2. JIKA ADA, UPDATE JADWAL
+      Query.SQL.Text := 'UPDATE tabel_schedule SET IDLokasi = :l, IDZona = :z, IDArea = :a, ' +
                         'DateAwal = :d1, DateAkhir = :d2 WHERE ID = :id';
+      Query.ParamByName('id').AsInteger := LExistingID;
+      Query.ParamByName('l').AsLargeInt := Obj.I['IDLokasi'];
+      Query.ParamByName('z').AsLargeInt := Obj.I['IDZona'];
+      Query.ParamByName('a').AsInteger  := Obj.I['IDArea'];
+      Query.ParamByName('d1').AsString  := Obj.S['DateAwal'];
+      Query.ParamByName('d2').AsString  := Obj.S['DateAkhir'];
+      Query.ExecSQL;
+
+      // 3. UPDATE STATUS USER DI user_master
+//      Query.SQL.Text := 'UPDATE user_master SET IDStatus = :idstatus WHERE ID = :u';
+//      Query.ParamByName('idstatus').AsInteger := Obj.I['IDStatus'];
+//      Query.ParamByName('u').AsInteger        := Obj.I['IDUser'];
+//      Query.ExecSQL;
+    end
+    else
+    begin
+      // 4. JIKA TIDAK ADA, INSERT BARU
+      Query.SQL.Text := 'INSERT INTO tabel_schedule (IDUser, IDLokasi, IDZona, IDArea, IDShift, DateAwal, DateAkhir) ' +
+                        'VALUES (:u, :l, :z, :a, :s, :d1, :d2)';
+      Query.ParamByName('u').AsInteger  := Obj.I['IDUser'];
+      Query.ParamByName('l').AsInteger  := Obj.I['IDLokasi'];
+      Query.ParamByName('s').AsInteger  := Obj.I['IDShift'];
+      Query.ParamByName('z').AsLargeInt := Obj.I['IDZona'];
+      Query.ParamByName('a').AsInteger  := Obj.I['IDArea'];
+      Query.ParamByName('d1').AsString  := Obj.S['DateAwal'];
+      Query.ParamByName('d2').AsString  := Obj.S['DateAkhir'];
+      Query.ExecSQL;
+    end;
+
+    Result := True;
+  finally
+    Query.Free;
+  end;
+end;
+function TWorkerThread.HandleSaveParlokWeb(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  LExistingID: Integer;
+begin
+  Result := False;
+  Obj := SO(AJson);
+  if Obj = nil then Exit;
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn;
+    // 1. CEK EXISTING
+    Query.SQL.Text := 'SELECT ID FROM parkir_lokasi WHERE NamaParlok = :nama LIMIT 1';
+    Query.ParamByName('nama').AsString := Obj.S['NamaParlok'];
+    Query.Open;
+    LExistingID := Query.FieldByName('ID').AsInteger;
+    Query.Close;
+
+    if LExistingID > 0 then
+    begin
+      // 2. UPDATE - tidak ada :nama di SQL, jadi tidak di-assign
+      Query.SQL.Text :=
+        'UPDATE parkir_lokasi SET ' +
+        '  NamaParlok   = :nama, ' +   // << tambahkan NamaParlok di SET juga
+        '  JalanParlok  = :jalan, ' +
+        '  IDZona       = :zona, ' +
+        '  IDArea       = :area, ' +
+        '  IDDes        = :des, ' +
+        '  IDKec        = :kec, ' +
+        '  IDKab        = :kab, ' +
+        '  IDProv       = :prov, ' +
+        '  LatMinArea   = :latmin, ' +
+        '  LatMaxArea   = :latmax, ' +
+        '  LngMinArea   = :lngmin, ' +
+        '  LngMaxArea   = :lngmax, ' +
+        '  AltitudeArea = :alt, ' +
+        '  CenterAreaX  = :cx, ' +
+        '  CenterAreaY  = :cy ' +
+        'WHERE ID = :id';
       Query.ParamByName('id').AsInteger := LExistingID;
     end
     else
     begin
-      // 3. JIKA TIDAK ADA, INSERT BARU
-      Query.SQL.Text := 'INSERT INTO tabel_schedule (IDUser, IDLokasi, IDZona, IDArea, IDShift, DateAwal, DateAkhir) ' +
-                        'VALUES (:u, :l, :z, :a, :s, :d1, :d2)';
-      Query.ParamByName('u').AsInteger := Obj.I['IDUser'];
-      Query.ParamByName('l').AsInteger := Obj.I['IDLokasi'];
-      Query.ParamByName('s').AsInteger := Obj.I['IDShift'];
+      // 3. INSERT
+      Query.SQL.Text :=
+        'INSERT INTO parkir_lokasi ' +
+        '  (NamaParlok, JalanParlok, IDZona, IDArea, IDDes, IDKec, IDKab, IDProv, ' +
+        '   LatMinArea, LatMaxArea, LngMinArea, LngMaxArea, AltitudeArea, CenterAreaX, CenterAreaY) ' +
+        'VALUES ' +
+        '  (:nama, :jalan, :zona, :area, :des, :kec, :kab, :prov, ' +
+        '   :latmin, :latmax, :lngmin, :lngmax, :alt, :cx, :cy)';
     end;
 
-    // Parameter tambahan (selalu diupdate/insert)
-    Query.ParamByName('l').AsLargeInt := Obj.I['IDLokasi'];
-    Query.ParamByName('z').AsLargeInt := Obj.I['IDZona'];
-    Query.ParamByName('a').AsInteger  := Obj.I['IDArea'];
-    Query.ParamByName('d1').AsString  := Obj.S['DateAwal'];
-    Query.ParamByName('d2').AsString  := Obj.S['DateAkhir'];
-
+    // PARAMETER BERSAMA (sekarang :nama ada di kedua SQL)
+    Query.ParamByName('nama').AsString  := Obj.S['NamaParlok'];
+    Query.ParamByName('jalan').AsString := Obj.S['JalanParlok'];
+    Query.ParamByName('zona').AsInteger := Obj.I['IDZona'];
+    Query.ParamByName('area').AsInteger := Obj.I['IDArea'];
+    Query.ParamByName('des').AsInteger  := Obj.I['IDDes'];
+    Query.ParamByName('kec').AsInteger  := Obj.I['IDKec'];
+    Query.ParamByName('kab').AsInteger  := Obj.I['IDKab'];
+    Query.ParamByName('prov').AsInteger := Obj.I['IDProv'];
+    Query.ParamByName('latmin').AsFloat := Obj.D['LatMinArea'];
+    Query.ParamByName('latmax').AsFloat := Obj.D['LatMaxArea'];
+    Query.ParamByName('lngmin').AsFloat := Obj.D['LngMinArea'];
+    Query.ParamByName('lngmax').AsFloat := Obj.D['LngMaxArea'];
+    Query.ParamByName('alt').AsFloat    := Obj.D['AltitudeArea'];
+    Query.ParamByName('cx').AsFloat     := Obj.D['CenterAreaX'];
+    Query.ParamByName('cy').AsFloat     := Obj.D['CenterAreaY'];
     Query.ExecSQL;
+
     Result := True;
   finally
     Query.Free;
@@ -666,60 +1000,208 @@ begin
       Result := false;
   end;
 end;
-function TWorkerThread.HandleTransaksi(AJson: String): Boolean;
+function TWorkerThread.HandleFCMToken(AJson: String): Boolean;
 var
-  Obj, ResObj: ISuperObject;
+  Obj: ISuperObject;
   Query: TUniQuery;
-  tarif: Integer;
 begin
   if not EnsureConnected(fConn) then Exit(false);
 
-  Result := false; // Default false jika terjadi kegagalan
+  Result := false;
   try
     Obj := SO(AJson);
     if Obj = nil then Exit;
 
-    tarif := Obj.I['tarif'];
     Query := TUniQuery.Create(nil);
     try
       Query.Connection := fConn;
 
-      // 1. INSERT DATA TRANSAKSI DENGAN PERHITUNGAN DI SQL
-      // Kita langsung hitung tarif * 0.3 dsb di kolom VALUES
+      // Menggunakan ON DUPLICATE KEY UPDATE agar jika ID sudah ada,
+      // dia otomatis melakukan UPDATE pada kolom FCMToken
+      Query.SQL.Text :=
+        'INSERT INTO user_master (ID, FCMToken) ' +
+        'VALUES (:id, :fcmtoken) ' +
+        'ON DUPLICATE KEY UPDATE FCMToken = VALUES(FCMToken)';
+      Query.ParamByName('id').AsInteger := Obj.I['id'];
+      Query.ParamByName('fcmtoken').AsString := Obj.S['fcm_token'];
+      Query.ExecSQL;
+
+      Result := True;
+    finally
+      Query.Free;
+    end;
+  except
+    on E: Exception do
+    begin
+      // Tambahkan log error di sini jika perlu untuk debugging
+      Result := false;
+    end;
+  end;
+end;
+function TWorkerThread.HandleTransaksi(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  tarif: Integer;
+begin
+  Result := false;
+  if not EnsureConnected(fConn) then Exit;
+
+  Obj := SO(AJson);
+  if Obj = nil then Exit;
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn;
+    fConn.StartTransaction;
+    try
+      tarif := Obj.I['tarif'];
       Query.SQL.Text :=
         'INSERT INTO parkir_transaksi ' +
-        '(PlatNomor, Tarif, PendapatanPAD, PendapatanLUB, PendapatanJukir, ' + // Tambahkan kolom Jukir jika ada
+        '(PlatNomor, Tarif, PendapatanPAD, PendapatanLUB, PendapatanJukir, ' +
         'WaktuBayar, IDJukir, IDZona, IDJenBayar, IDJenKend, FotoFileLok) ' +
         'VALUES (:plat, :tarif, (:tarif * 0.3), (:tarif * 0.25), (:tarif * 0.45), ' +
         ':waktu, :idjukir, :idzona, :jenbayar, :jenkend, :imgpath)';
 
-      Query.ParamByName('plat').AsString := Obj.S['plat_nomor'];
-      Query.ParamByName('tarif').AsInteger := tarif;
-      Query.ParamByName('waktu').AsString := Obj.S['waktu_bayar'];
+      Query.ParamByName('plat').AsString     := Obj.S['plat_nomor'];
+      Query.ParamByName('tarif').AsInteger   := tarif;
+      Query.ParamByName('waktu').AsString    := Obj.S['waktu_bayar'];
       Query.ParamByName('idjukir').AsInteger := Obj.I['id_jukir'];
       Query.ParamByName('idzona').AsInteger  := Obj.I['id_zona'];
-      Query.ParamByName('jenbayar').AsInteger := Obj.I['id_jen_bayar'];
+      Query.ParamByName('jenbayar').AsInteger:= Obj.I['id_jen_bayar'];
       Query.ParamByName('jenkend').AsInteger := Obj.I['id_jen_kend'];
-      Query.ParamByName('imgpath').AsString := Obj.S['path_foto_db'];
+      Query.ParamByName('imgpath').AsString  := Obj.S['path_foto_db'];
       Query.ExecSQL;
 
-      // 2. UPDATE SALDO USER (Sudah otomatis memotong berdasarkan tarif)
+      Query.SQL.Clear;
       Query.SQL.Text := 'UPDATE user_master SET Saldo = Saldo - :tarif ' +
                         'WHERE ID = :id AND Saldo >= :tarif';
       Query.ParamByName('tarif').AsInteger := tarif;
-      Query.ParamByName('id').AsInteger := Obj.I['id_jukir'];
+      Query.ParamByName('id').AsInteger    := Obj.I['id_jukir'];
       Query.ExecSQL;
 
-      // Jika baris ini tercapai tanpa exception, berarti transaksi sukses
-      Result := True;
+      // Cek apakah ada baris yang ter-update (Saldo cukup?)
+      if Query.RowsAffected > 0 then
+      begin
+        fConn.Commit;
+        Result := True;
+      end
+      else
+      begin
+        // Saldo tidak cukup atau ID tidak ditemukan
+        fConn.Rollback;
+        Result := False;
+      end;
 
-    finally
-      Query.Free;
+    except
+      on E: Exception do
+      begin
+        if fConn.InTransaction then fConn.Rollback;
+        // Opsional: LogE(E.Message);
+        Result := false;
+      end;
     end;
 
-  except
-    on E: Exception do
-      Result := false;
+  finally
+    Query.Free;
+    Obj := nil;
+  end;
+end;
+function TWorkerThread.HandleTopUpRequest(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  LNamaJukir: string;
+  LIDRequest: Integer;
+begin
+  Result := False;
+  if not EnsureConnected(fConn) then Exit;
+  Obj := SO(AJson);
+  if Obj = nil then Exit;
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn;
+    // 1. SIMPAN REQUEST TOP UP KE DB
+    Query.SQL.Text :=
+      'INSERT INTO parkir_topup (IDJukir, Jumlah, Status, CreatedAt) ' +
+      'VALUES (:idjukir, :jumlah, :status, NOW())';
+    Query.ParamByName('idjukir').AsInteger := Obj.I['id_user'];
+    Query.ParamByName('jumlah').AsInteger   := Obj.I['jumlah'];
+    Query.ParamByName('status').AsString   := 'pending';
+    Query.ExecSQL;
+    Query.SQL.Text := 'SELECT LAST_INSERT_ID() AS id';
+    Query.Open;
+    LIDRequest := Query.FieldByName('id').AsInteger;
+    Query.Close;
+    // 2. AMBIL NAMA JUKIR
+    Query.SQL.Text := 'SELECT Nama FROM user_master WHERE ID = :id LIMIT 1';
+    Query.ParamByName('id').AsInteger := Obj.I['id_user'];
+    Query.Open;
+    LNamaJukir := Query.FieldByName('Nama').AsString;
+    Query.Close;
+    // 3. KIRIM NOTIFIKASI KE PENGAWAS
+    SendTopUpRequestNotification(
+      Obj.I['id_user'],
+      LNamaJukir,
+      Obj.I['jumlah'],
+      LIDRequest
+    );
+    Result := True;
+  finally
+    Query.Free;
+  end;
+end;
+function TWorkerThread.HandleTopUpApprove(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  LIDRequest, LIDJukir, LJumlah, Saldo: Integer;
+  LFCMTokenJukir, LNamaSCO: string;
+begin
+  Result := False;
+  Obj := SO(AJson);
+  TSynLog.Add.Log(sllInfo, 'HandleApproveTopUp JSON=% IDRequest=% IDJukir=% Jumlah=%',
+    [AJson, Obj.I['IDRequest'], Obj.I['IDJukir'], Obj.I['Jumlah']]);
+  if Obj = nil then Exit;
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn;
+    LIDRequest := Obj.I['IDRequest'];
+    LIDJukir   := Obj.I['IDJukir'];
+    LJumlah    := Obj.I['Jumlah'];
+    // 1. TAMBAH SALDO JUKIR
+    Query.SQL.Text :=
+      'UPDATE user_master SET Saldo = Saldo + :jumlah ' +
+      'WHERE ID = :idjukir';
+    Query.ParamByName('jumlah').AsInteger  := LJumlah;
+    Query.ParamByName('idjukir').AsInteger := LIDJukir;
+    Query.ExecSQL;
+    // 2. UPDATE STATUS REQUEST → berhasil (dilakukan bersamaan)
+    Query.SQL.Text :=
+      'UPDATE parkir_topup SET Status = :status, ApprovedAt = NOW() ' +
+      'WHERE ID = :idrequest';
+    Query.ParamByName('status').AsString    := 'berhasil';
+    Query.ParamByName('idrequest').AsInteger := LIDRequest;
+    Query.ExecSQL;
+    // 3. AMBIL FCM TOKEN JUKIR untuk notifikasi balik
+    Query.SQL.Text := 'SELECT FCMToken,Saldo FROM user_master WHERE ID = :id LIMIT 1';
+    Query.ParamByName('id').AsInteger := LIDJukir;
+    Query.Open;
+    LFCMTokenJukir := Query.FieldByName('FCMToken').AsString;
+    Saldo := Query.FieldByName('Saldo').AsInteger;
+    Query.Close;
+    // 4. KIRIM NOTIFIKASI BALIK KE JUKIR
+    if LFCMTokenJukir <> '' then
+      SendToToken(
+        LFCMTokenJukir,
+        'Top Up Berhasil',
+        'Top up sebesar Rp ' + IntToStr(LJumlah) + ' telah berhasil ditambahkan ke saldo kamu.',
+        LJumlah, // ANominal
+        Saldo,
+        'topup_result'
+      );
+    Result := True;
+  finally
+    Query.Free;
   end;
 end;
 
