@@ -62,9 +62,10 @@ type
     function HandleFCMToken(AJson: String):Boolean;
     function HandleTopUpRequest(AJson: String):Boolean;
     function HandleTopUpApprove(AJson: String):Boolean;
+    function HandleNorek(AJson: String):Boolean;
 
     //web
-    function HandleRegisterJukirWeb(AJson: String):Boolean;
+//    function HandleRegisterJukirWeb(AJson: String):Boolean;
     function HandleUpdateProfileWeb(AJson: String):Boolean;
     function HandleSaveScheduleJukirWeb(AJson: String):Boolean;
     function HandleSaveTarifWeb(AJson: String):Boolean;
@@ -76,6 +77,8 @@ type
     constructor Create(QueueDb: TRestServerDB; ThreadId: Integer; CS: TCriticalSection);
     destructor Destroy; override;
   end;
+
+
 
   //public utils
   procedure SendToToken(const ADeviceToken, ATitle, ABody: string;
@@ -338,16 +341,20 @@ begin
       Result := HandleTopUpRequest(Json)
     else if CompareText(Path, '/api/topup/approve') = 0 then
       Result := HandleTopUpApprove(Json)
+    else if CompareText(Path, '/api/norek') = 0 then
+      Result := HandleNorek(Json)
 
     //web
-    else if CompareText(Path, '/api/web/register/jukir') = 0 then
-      Result := HandleRegisterJukirWeb(Json)
+//    else if CompareText(Path, '/api/web/register/jukir') = 0 then
+//      Result := HandleRegisterJukirWeb(Json)
     else if CompareText(Path, '/api/web/updateprofil') = 0 then
       Result := HandleUpdateProfileWeb(Json)
     else if CompareText(Path, '/api/web/addparlok') = 0 then
       Result := HandleSaveParlokWeb(Json)
     else if CompareText(Path, '/api/web/savetarif') = 0 then
-      Result := HandleSaveParlokWeb(Json)
+      Result := HandleSaveTarifWeb(Json)
+    else if CompareText(Path, '/api/web/saveschedule') = 0 then
+      Result := HandleSaveScheduleJukirWeb(Json)
 
 
     else Result := true;
@@ -569,49 +576,49 @@ begin
 end;
 
 //web
-function TWorkerThread.HandleRegisterJukirWeb(AJson: String): Boolean;
-var
-  Obj: ISuperObject;
-  Query: TUniQuery;
-  LPlat: string; // Jika nanti digunakan untuk tabel kendaraan
-begin
-  Result := False;
-  if not EnsureConnected(fConn) then Exit;
-
-  Obj := SO(AJson);
-  if (Obj = nil) then Exit;
-
-  Query := TUniQuery.Create(nil);
-  try
-    Query.Connection := fConn;
-    Query.SQL.Text :=
-      'INSERT INTO user_master ' +
-      '(NIK, Nama, NoTelp, Email, Username, Password, IDStatus, IDRole, ' +
-      ' SudahDaftar, TglDaftar, Saldo, SaldoMin, Alamat, Foto) ' +
-      'VALUES ' +
-      '(:nik, :nama, :notelp, :email, :username, :password, 1, :idrole, ' +
-      ' 1, NOW(), 0, 0, :alamat, :foto)';
-    Query.ParamByName('nik').AsString      := Obj.S['nik'];
-    Query.ParamByName('nama').AsString     := Obj.S['nama'];
-    Query.ParamByName('notelp').AsString   := Obj.S['notelp'];
-    Query.ParamByName('email').AsString    := Obj.S['email'];
-    Query.ParamByName('username').AsString := Obj.S['username'];
-    Query.ParamByName('password').AsString := Obj.S['password'];
-    Query.ParamByName('idrole').AsInteger  := Obj.I['idrole'];
-    Query.ParamByName('alamat').AsString   := Obj.S['alamat'];
-    Query.ParamByName('foto').AsString     := Obj.S['foto'];
-
-    Query.ExecSQL;
-    Result := True; // Berhasil jika sampai tahap ini
-
-  except
-    on E: Exception do
-    begin
-      Result := False;
-    end;
-  end;
-  Query.Free;
-end;
+//function TWorkerThread.HandleRegisterJukirWeb(AJson: String): Boolean;
+//var
+//  Obj: ISuperObject;
+//  Query: TUniQuery;
+//  LPlat: string; // Jika nanti digunakan untuk tabel kendaraan
+//begin
+//  Result := False;
+//  if not EnsureConnected(fConn) then Exit;
+//
+//  Obj := SO(AJson);
+//  if (Obj = nil) then Exit;
+//
+//  Query := TUniQuery.Create(nil);
+//  try
+//    Query.Connection := fConn;
+//    Query.SQL.Text :=
+//      'INSERT INTO user_master ' +
+//      '(NIK, Nama, NoTelp, Email, Username, Password, IDStatus, IDRole, ' +
+//      ' SudahDaftar, TglDaftar, Saldo, SaldoMin, Alamat, Foto) ' +
+//      'VALUES ' +
+//      '(:nik, :nama, :notelp, :email, :username, :password, 1, :idrole, ' +
+//      ' 1, NOW(), 0, 0, :alamat, :foto)';
+//    Query.ParamByName('nik').AsString      := Obj.S['nik'];
+//    Query.ParamByName('nama').AsString     := Obj.S['nama'];
+//    Query.ParamByName('notelp').AsString   := Obj.S['notelp'];
+//    Query.ParamByName('email').AsString    := Obj.S['email'];
+//    Query.ParamByName('username').AsString := Obj.S['username'];
+//    Query.ParamByName('password').AsString := Obj.S['password'];
+//    Query.ParamByName('idrole').AsInteger  := Obj.I['idrole'];
+//    Query.ParamByName('alamat').AsString   := Obj.S['alamat'];
+//    Query.ParamByName('foto').AsString     := Obj.S['foto'];
+//
+//    Query.ExecSQL;
+//    Result := True; // Berhasil jika sampai tahap ini
+//
+//  except
+//    on E: Exception do
+//    begin
+//      Result := False;
+//    end;
+//  end;
+//  Query.Free;
+//end;
 function TWorkerThread.HandleUpdateProfileWeb(AJson: String): Boolean;
 var
   Obj: ISuperObject;
@@ -705,7 +712,7 @@ begin
 
     // CARI ID berdasarkan parameter unik (Lokasi & Keterangan)
     // Jadi client tidak perlu kirim ID
-    Query.SQL.Text := 'SELECT ID FROM tabel_tarif WHERE IDLokasi = :lok AND KeteranganTarif = :ket LIMIT 1';
+    Query.SQL.Text := 'SELECT ID FROM parkir_tarif WHERE IDLokasi = :lok AND KeteranganTarif = :ket LIMIT 1';
     Query.ParamByName('lok').AsInteger := Obj.I['IDLokasi'];
     Query.ParamByName('ket').AsString  := Obj.S['KeteranganTarif'];
     Query.Open;
@@ -716,13 +723,13 @@ begin
     if LExistingID > 0 then
     begin
       // Jika ditemukan, lakukan UPDATE
-      Query.SQL.Text := 'UPDATE tabel_tarif SET Tarif = :tarif WHERE ID = :id';
+      Query.SQL.Text := 'UPDATE parkir_tarif SET Tarif = :tarif WHERE ID = :id';
       Query.ParamByName('id').AsInteger := LExistingID;
     end
     else
     begin
       // Jika tidak ditemukan, lakukan INSERT
-      Query.SQL.Text := 'INSERT INTO tabel_tarif (Tarif, KeteranganTarif, IDLokasi) ' +
+      Query.SQL.Text := 'INSERT INTO parkir_tarif (Tarif, KeteranganTarif, IDLokasi) ' +
                         'VALUES (:tarif, :ket, :lok)';
       Query.ParamByName('lok').AsInteger := Obj.I['IDLokasi'];
       Query.ParamByName('ket').AsString  := Obj.S['KeteranganTarif'];
@@ -748,7 +755,7 @@ begin
   try
     Query.Connection := fConn;
     // 1. CARI APAKAH JADWAL SUDAH ADA
-    Query.SQL.Text := 'SELECT ID FROM tabel_schedule WHERE IDUser = :u AND IDLokasi = :l AND IDShift = :s LIMIT 1';
+    Query.SQL.Text := 'SELECT ID FROM user_schedule WHERE IDUser = :u AND IDLokasi = :l AND IDShift = :s LIMIT 1';
     Query.ParamByName('u').AsInteger := Obj.I['IDUser'];
     Query.ParamByName('l').AsInteger := Obj.I['IDLokasi'];
     Query.ParamByName('s').AsInteger := Obj.I['IDShift'];
@@ -759,11 +766,11 @@ begin
     if LExistingID > 0 then
     begin
       // 2. JIKA ADA, UPDATE JADWAL
-      Query.SQL.Text := 'UPDATE tabel_schedule SET IDLokasi = :l, IDZona = :z, IDArea = :a, ' +
+      Query.SQL.Text := 'UPDATE user_schedule SET IDLokasi = :l, IDZona = :z, IDArea = :a, ' +
                         'DateAwal = :d1, DateAkhir = :d2 WHERE ID = :id';
       Query.ParamByName('id').AsInteger := LExistingID;
-      Query.ParamByName('l').AsLargeInt := Obj.I['IDLokasi'];
-      Query.ParamByName('z').AsLargeInt := Obj.I['IDZona'];
+      Query.ParamByName('l').AsInteger := Obj.I['IDLokasi'];
+      Query.ParamByName('z').AsInteger := Obj.I['IDZona'];
       Query.ParamByName('a').AsInteger  := Obj.I['IDArea'];
       Query.ParamByName('d1').AsString  := Obj.S['DateAwal'];
       Query.ParamByName('d2').AsString  := Obj.S['DateAkhir'];
@@ -778,15 +785,15 @@ begin
     else
     begin
       // 4. JIKA TIDAK ADA, INSERT BARU
-      Query.SQL.Text := 'INSERT INTO tabel_schedule (IDUser, IDLokasi, IDZona, IDArea, IDShift, DateAwal, DateAkhir) ' +
+      Query.SQL.Text := 'INSERT INTO user_schedule (IDUser, IDLokasi, IDZona, IDArea, IDShift, DateAwal, DateAkhir) ' +
                         'VALUES (:u, :l, :z, :a, :s, :d1, :d2)';
       Query.ParamByName('u').AsInteger  := Obj.I['IDUser'];
       Query.ParamByName('l').AsInteger  := Obj.I['IDLokasi'];
       Query.ParamByName('s').AsInteger  := Obj.I['IDShift'];
-      Query.ParamByName('z').AsLargeInt := Obj.I['IDZona'];
+      Query.ParamByName('z').AsInteger := Obj.I['IDZona'];
       Query.ParamByName('a').AsInteger  := Obj.I['IDArea'];
-      Query.ParamByName('d1').AsString  := Obj.S['DateAwal'];
-      Query.ParamByName('d2').AsString  := Obj.S['DateAkhir'];
+      Query.ParamByName('d1').AsString	  := Obj.S['DateAwal'];
+      Query.ParamByName('d2').AsString    := Obj.S['DateAkhir'];
       Query.ExecSQL;
     end;
 
@@ -1202,6 +1209,59 @@ begin
     Result := True;
   finally
     Query.Free;
+  end;
+end;
+function TWorkerThread.HandleNorek(AJson: String): Boolean;
+var
+  Obj, DataNode: ISuperObject;
+  Query: TUniQuery;
+  i: Integer;
+  JenisBayar, Nomor, ColName : String;
+begin
+  if not EnsureConnected(fConn) then Exit(false);
+  Result := false;
+  try
+    Obj := SO(AJson);
+    if Obj.A['pembayaran'] = nil then Exit;
+
+    for i := 0 to Obj.A['pembayaran'].Length - 1 do
+      begin
+        DataNode := Obj.A['pembayaran'].O[i];
+        JenisBayar := DataNode.S['jen_bayar'].ToLower;
+        Nomor := DataNode.S['nomor'];
+
+      // Mapping JenBayar ke Nama Kolom sesuai image_9d47b5.png
+      if JenisBayar = 'gopay' then ColName := 'LinkGopay'
+      else if JenisBayar = 'ovo' then ColName := 'LinkOvo'
+      else if JenisBayar = 'bca' then ColName := 'LinkBCA'
+      else if JenisBayar = 'bri' then ColName := 'LinkBRI'
+      else if JenisBayar = 'mandiri' then ColName := 'LinkMandiri'
+      else if JenisBayar = 'bjb' then ColName := 'LinkBJB'
+      else Continue;
+
+      Query := TUniQuery.Create(nil);
+      try
+        Query.Connection := fConn;
+        // Gunakan ON DUPLICATE KEY UPDATE agar bisa Handle Insert & Update sekaligus
+        Query.SQL.Text :=
+          'INSERT INTO user_member (IDPelanggan, ' + ColName + ') ' +
+          'VALUES (:id, :nomor) ' +
+          'ON DUPLICATE KEY UPDATE ' + ColName + ' = VALUES(' + ColName + ')';
+
+        Query.ParamByName('id').AsInteger := Obj.I['id_user'];
+        Query.ParamByName('nomor').AsString := Nomor;
+        Query.ExecSQL;
+        Result := true;
+      finally
+        Query.Free;
+      end;
+    end;
+  except
+    on E: Exception do
+    begin
+      // Tambahkan log error di sini jika perlu untuk debugging
+      Result := false;
+    end;
   end;
 end;
 

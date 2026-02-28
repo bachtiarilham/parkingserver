@@ -36,6 +36,7 @@ type
     function HandleLogin(AJson: string): string;
     function HandleTopUp(AJson: string): string;
     function respTransaksi(AJson, APath: string): string;
+    function HandleBlockingBayarPaket(AJson: string): string;
 
     //web
     function HandleLoginWeb(AJson: string): string;
@@ -46,6 +47,7 @@ type
     function HandleBlockingDropdownLokasiWeb(AJson: string): string;
     function HandleBlockingShowSelectedJukirWeb(AJson: string): string;
     function HandleBlockingOldTarifWeb(AJson: string): string;
+    function HandleBlockingRegisterJukirWeb(AJson: string): string;
     function respParlokWeb(AJson: string): string;
 
 
@@ -340,7 +342,7 @@ begin
       Query.Close;
         Query.SQL.Text :=
           ' SELECT ub.PlatNomor, ub.MerkKendaraan, ub.WarnaKendaraan, ' +
-          ' ut.IDStatus, jk.NamaJenKend, ub.QR ' +
+          ' ut.IDStatus, ub.TglMati, jk.NamaJenKend, ub.QR ' +
           ' FROM user_member ub ' +
           ' LEFT JOIN user_master ut ON ub.IDPelanggan = ut.ID ' +
           ' LEFT JOIN jenis_kendaraan jk ON ub.IDJenKend = jk.ID ' +
@@ -370,11 +372,28 @@ begin
           Data.O['statspelanggan'].S['warna_kend'] := Query.FieldByName('WarnaKendaraan').AsString;
           Data.O['statspelanggan'].B['id_status'] := Query.FieldByName('IDStatus').AsBoolean;
           Data.O['statspelanggan'].S['nama_jenkend'] := Query.FieldByName('NamaJenKend').AsString;
+          Data.O['statspelanggan'].S['tgl_mati'] := Query.FieldByName('TglMati').AsString;
           Data.O['statspelanggan'].S['qr'] := QR;
         end;
+
+      Query.Close;
+      Query.SQL.Text := ' SELECT * FROM parkir_paket_langganan ';
+      Query.Open;
+      Data.O['statspaketlangganan'] := SA([]);
+      while not Query.Eof do
+      begin
+        Item := SO;
+        Item.I['id_paket'] := Query.FieldByName('ID').AsInteger	;
+        Item.S['nama_paket'] := Query.FieldByName('Nama').AsString;
+        Item.I['durasi_paket'] := Query.FieldByName('Durasi').AsInteger;
+        Item.I['harga_paket'] := Query.FieldByName('Harga').AsInteger;
+        Data.A['statspaketlangganan'].Add(Item);
+        Query.Next;
+      end;
+      Query.Close;
+
       Response.O['data'] := Data;
       Result := Response.AsJSon();
-      Query.Close;
     finally
       Query.Free;
       LocalConn.Free;
@@ -439,6 +458,109 @@ begin
   except
     on E: Exception do
       Result := '{"status":0,"msg":"Transaksi gagal: ' + E.Message.Replace('"', '\"') + '"}';
+  end;
+end;
+function TDM.HandleBlockingBayarPaket(AJson: string): string;
+var
+  Obj, Data, Resp, ResObj: ISuperObject;
+  Query: TUniQuery;  // <-- pisah jadi 2 query
+  id_user, LastID: Integer;
+begin
+  Result := '{"status":0,"msg":"Bayar Paket gagal"}';
+  try
+    Obj := SO(AJson);
+    if Obj = nil then Exit;
+    // Query 1: UPDATE Bayar Paket
+    Query := TUniQuery.Create(nil);
+    try
+    Query.Connection := UniConnection1;
+
+    // Mulai Transaksi (Sangat disarankan untuk urusan duit/pembayaran)
+    UniConnection1.StartTransaction;
+    try
+      // 1. UPDATE MASA AKTIF USER
+      Query.SQL.Text :=
+        'UPDATE user_member SET ' +
+        '  IDPaketLangganan = :idpaket, ' +
+        '  IDStatus = 1, ' +
+        '  TglAktif = :tglaktif, ' +
+        '  TglMati = DATE_ADD(:tglaktif, INTERVAL ' +
+        '    (SELECT Durasi FROM parkir_paket_langganan WHERE ID = :idpaket2) DAY) ' +
+        'WHERE IDPelanggan= :id_user';
+
+      Query.ParamByName('idpaket').AsInteger := Obj.I['id_paket'];
+      Query.ParamByName('idpaket2').AsInteger := Obj.I['id_paket'];
+      Query.ParamByName('tglaktif').AsString := Obj.S['tgl_aktif'];
+      Query.ParamByName('id_user').AsInteger := Obj.I['id_user'];
+      Query.ExecSQL;
+
+      // 2. INSERT LOG TRANSAKSI
+      Query.SQL.Text :=
+        'INSERT INTO parkir_log_membership ' +
+        '(IDPelanggan, IDPaket, JenBayar, HargaPaket, Waktu) ' +
+        'VALUES (:iduser, :idpaket, :jenbayar, :hargapaket, :waktu)';
+
+      Query.ParamByName('iduser').AsInteger := Obj.I['id_user'];
+      Query.ParamByName('idpaket').AsInteger := Obj.I['id_paket'];
+      Query.ParamByName('jenbayar').AsString := Obj.S['jen_bayar']; // Sesuaikan key JSON Android
+      Query.ParamByName('hargapaket').AsFloat := Obj.D['harga_paket'];
+      Query.ParamByName('waktu').AsString := Obj.S['tgl_aktif'];
+      Query.ExecSQL;
+
+      // 3. AMBIL ID LOG TERAKHIR (Jika dibutuhkan)
+      Query.SQL.Text := 'SELECT LAST_INSERT_ID()';
+      Query.Open;
+      LastID := Query.Fields[0].AsInteger;
+      Query.Close;
+
+      // Jika sampai sini tidak ada error, simpan permanen
+      UniConnection1.Commit;
+    except
+      on E: Exception do
+      begin
+        UniConnection1.Rollback;
+        raise Exception.Create('Gagal memproses pembayaran: ' + E.Message);
+      end;
+    end;
+
+
+    // 4. QUERY DATA UNTUK STRUK (Kirim balik ke Android)
+    Query.SQL.Text :=
+      'SELECT p.nama, u.PlatNomor, u.TglMati AS expired_date, ' +
+      'plm.JenBayar, p.Harga   ' +
+      'FROM user_member u ' +
+      'JOIN parkir_paket_langganan p ON u.IDPaketLangganan = p.ID ' +
+      'JOIN parkir_log_membership plm ON u.IDPelanggan = plm.IDPelanggan ' +
+      'WHERE u.IDPelanggan = :id_user ' +
+      'ORDER BY plm.ID DESC LIMIT 1';
+    Query.ParamByName('id_user').AsInteger := Obj.I['id_user'];
+    Query.Open;
+    Data := SO;
+
+    if not Query.Eof then
+    begin
+      // Masukkan ke JSON Response (Data yang akan dibaca responsePaketLangganan)
+      Resp := SO;
+      Resp.S['nama_paket'] := Query.FieldByName('nama').AsString;
+      Resp.S['plat_nomor'] := Query.FieldByName('PlatNomor').AsString;
+      Resp.S['expired_date'] := Query.FieldByName('expired_date').AsString;
+      Resp.S['jenis_bayar'] := Query.FieldByName('JenBayar').AsString;
+      Resp.I['harga_paket'] := Query.FieldByName('Harga').AsInteger;
+      Data.O['responsepaketlangganan'] := Resp;
+    end;
+
+    ResObj := SO;
+    ResObj.I['status'] := 1;
+    ResObj.S['message'] := 'Bayar Paket Berhasil';
+    ResObj.O['data'] := Data; // Memasukkan semua ke dalam node "data"
+
+    Result := ResObj.AsJSON;
+  finally
+    Query.Free; // Cukup free satu kali di paling akhir
+  end;
+  except
+    on E: Exception do
+      Result := '{"status":0,"msg":"Bayar Paket gagal: ' + E.Message.Replace('"', '\"') + '"}';
   end;
 end;
 function TDM.respTransaksi(AJson, APath: string): string;
@@ -577,7 +699,7 @@ begin
       Query.Connection := UniConnection1;
       Query.SQL.Text :=
       ' SELECT um.id AS IDUSER, um.nama, um.NIK, um.foto, pl.NamaParlok, um.Email, ' +
-      ' um.NoTelp, um.Alamat, ow.IDProv, ow.IDKab ' +
+      ' um.Password, um.NoTelp, um.Alamat, ow.IDProv, ow.IDKab ' +
       ' FROM user_master um ' +
       ' LEFT JOIN user_schedule us ON um.ID = us.IDUser ' +
       ' LEFT JOIN parkir_lokasi pl ON us.IDLokasi = pl.ID ' +
@@ -608,6 +730,10 @@ begin
       Data.S['nik'] := Query.FieldByName('NIK').AsString;
       Data.S['no_telp'] := Query.FieldByName('NoTelp').AsString;
       Data.S['alamat'] := Query.FieldByName('Alamat').AsString;
+      Data.S['email'] := Query.FieldByName('Email').AsString;
+      Data.S['password'] := Query.FieldByName('Password').AsString;
+      Data.I['id_kab'] := IDKab;
+      Data.I['id_prov'] := IDProv;
 
       if not Query.FieldByName('Foto').IsNull then
           begin
@@ -823,7 +949,7 @@ begin
       try
         Qlistdesa.Connection := UniConnection1;
         Qlistdesa.SpecificOptions.Values['MySQL.FetchAll'] := 'True';
-        Qlistdesa.SQL.Text := 'SELECT ID, NamaDes FROM lok_desa ' +
+        Qlistdesa.SQL.Text := 'SELECT * FROM lok_desa ' +
           ' Where IDKab = :idkab AND IDProv = :idprov';
         Qlistdesa.ParamByName('idkab').AsInteger := IDKab;
         Qlistdesa.ParamByName('idprov').AsInteger := IDProv;
@@ -834,6 +960,9 @@ begin
           Item := SO;
           Item.I['id'] := Qlistdesa.FieldByName('ID').AsInteger;
           Item.S['nama_desa'] := Qlistdesa.FieldByName('NamaDes').AsString;
+          Item.I['id_kec'] := Qlistdesa.FieldByName('IDKec').AsInteger;
+          Item.I['id_kab'] := Qlistdesa.FieldByName('IDKab').AsInteger;
+          Item.I['id_prov'] := Qlistdesa.FieldByName('IDProv').AsInteger;
           Data.A['listdesa'].Add(Item);
           Qlistdesa.Next;
         end;
@@ -847,7 +976,7 @@ begin
       try
         Qlistkecamatan.Connection := UniConnection1;
         Qlistkecamatan.SpecificOptions.Values['MySQL.FetchAll'] := 'True';
-        Qlistkecamatan.SQL.Text := 'SELECT ID, NamaKec FROM lok_kecamatan WHERE ' +
+        Qlistkecamatan.SQL.Text := 'SELECT * FROM lok_kecamatan WHERE ' +
           'IDKab = :idkab AND IDProv = :idprov';
         Qlistkecamatan.ParamByName('idkab').AsInteger := IDKab;
         Qlistkecamatan.ParamByName('idprov').AsInteger := IDProv;
@@ -858,6 +987,8 @@ begin
           Item := SO;
           Item.I['id'] := Qlistkecamatan.FieldByName('ID').AsInteger;
           Item.S['nama_kec'] := Qlistkecamatan.FieldByName('NamaKec').AsString;
+          Item.I['id_kab'] := Qlistkecamatan.FieldByName('IDKab').AsInteger;
+          Item.I['id_prov'] := Qlistkecamatan.FieldByName('IDProv').AsInteger;
           Data.A['listkecamatan'].Add(Item);
           Qlistkecamatan.Next;
         end;
@@ -871,7 +1002,7 @@ begin
       try
         Qlistkabupaten.Connection := UniConnection1;
         Qlistkabupaten.SpecificOptions.Values['MySQL.FetchAll'] := 'True';
-        Qlistkabupaten.SQL.Text := 'SELECT ID, NamaKab FROM lok_kabupaten ' +
+        Qlistkabupaten.SQL.Text := 'SELECT * FROM lok_kabupaten ' +
           ' WHERE IDProv = :idprov';
         Qlistkabupaten.ParamByName('idprov').AsInteger := IDProv;
         Qlistkabupaten.Open;
@@ -881,6 +1012,7 @@ begin
           Item := SO;
           Item.I['id'] := Qlistkabupaten.FieldByName('ID').AsInteger;
           Item.S['nama_kab'] := Qlistkabupaten.FieldByName('NamaKab').AsString;
+          Item.I['id_prov'] := Qlistkabupaten.FieldByName('IDProv').AsInteger;
           Data.A['listkabupaten'].Add(Item);
           Qlistkabupaten.Next;
         end;
@@ -894,7 +1026,7 @@ begin
       try
         Qlistprovinsi.Connection := UniConnection1;
         Qlistprovinsi.SpecificOptions.Values['MySQL.FetchAll'] := 'True';
-        Qlistprovinsi.SQL.Text := 'SELECT ID, NamaProv FROM lok_provinsi';
+        Qlistprovinsi.SQL.Text := 'SELECT * FROM lok_provinsi';
         Qlistprovinsi.Open;
         Data.O['listprovinsi'] := SA([]);
         while not Qlistprovinsi.Eof do
@@ -1175,34 +1307,51 @@ begin
   Result := '{"status":0,"msg":"Fetch petugas gagal"}';
   try
     Obj := SO(AJson);
-    if Obj = nil then Exit;
+    if (Obj = nil) then Exit; // Tambah validasi input
 
     Response := SO;
     Response.I['status'] := 1;
     Response.S['message'] := 'data petugas terkirim';
+
     Data := SO;
-    Data.O['petugas'] := SA([]);
+    Data.O['petugas'] := SA([]); // Gunakan .A untuk Array
 
     QPetugas := TUniQuery.Create(nil);
     try
       QPetugas.Connection := UniConnection1;
-      QPetugas.SQL.Text :=
-      ' SELECT ' +
-      ' um.id, ' +
-      ' um.Nama, ' +
-      ' COUNT(pt.ID) AS jml_transaksi, ' +
-      ' SUM(IFNULL(pt.Tarif, 0)) AS total_pendapatan, ' +
-      ' CASE WHEN um.IDStatus = 1 THEN 1 ELSE 0 END AS is_aktif, ' +
-      ' pl.NamaParlok ' +
-      ' FROM user_hirarki uh ' +
-      ' LEFT JOIN user_master um ON uh.IDJukir = um.id ' +
-      ' LEFT JOIN parkir_transaksi pt ON um.id = pt.IDJukir ' +
-      ' LEFT JOIN user_schedule us ON um.id = us.IDUser ' +
-      ' LEFT JOIN parkir_lokasi pl ON us.IDLokasi = pl.ID ' +
-      ' WHERE pl.ID = :idlokasi ' +
-      ' GROUP BY um.id, um.Nama, um.IDStatus, pl.NamaParlok; ';
 
-      QPetugas.ParamByName('idlokasi').Value := Obj.I['id_lokasi'];
+      // Bagian SQL Utama
+      QPetugas.SQL.Add('SELECT ');
+      QPetugas.SQL.Add('  um.id, ');
+      QPetugas.SQL.Add('  um.Nama, ');
+      QPetugas.SQL.Add('  COUNT(DISTINCT pt.ID) AS jml_transaksi, ');
+      QPetugas.SQL.Add('  SUM(IFNULL(pt.Tarif, 0)) AS total_pendapatan, ');
+      QPetugas.SQL.Add('  CASE WHEN um.IDStatus = 1 THEN 1 ELSE 0 END AS is_aktif, ');
+      QPetugas.SQL.Add('  pl.NamaParlok ');
+      QPetugas.SQL.Add('FROM user_master um ');
+      QPetugas.SQL.Add('INNER JOIN user_schedule us ON um.id = us.IDUser ');
+      QPetugas.SQL.Add('INNER JOIN parkir_lokasi pl ON us.IDLokasi = pl.ID ');
+      QPetugas.SQL.Add('LEFT JOIN parkir_transaksi pt ON um.id = pt.IDJukir ');
+
+      // 1. Kumpulkan semua WHERE dulu sebelum GROUP BY
+      if Obj.S['id_lokasi'] = 'all' then
+      begin
+        QPetugas.SQL.Add('WHERE pl.IDKab = :idkab ');
+      end
+      else
+      begin
+        QPetugas.SQL.Add('WHERE pl.ID = :idlokasi ');
+      end;
+
+      // 2. Baru tambahkan GROUP BY setelah semua filter selesai
+      QPetugas.SQL.Add('GROUP BY um.id, um.Nama, um.IDStatus, pl.NamaParlok ');
+
+      // 3. Berikan nilai parameter setelah SQL selesai disusun (lebih rapi)
+      if Obj.S['id_lokasi'] = 'all' then
+        QPetugas.ParamByName('idkab').AsInteger := Obj.I['id_kab']
+      else
+        QPetugas.ParamByName('idlokasi').AsInteger := Obj.I['id_lokasi'];
+
       QPetugas.Open;
 
       while not QPetugas.Eof do
@@ -1214,12 +1363,13 @@ begin
         Item.I['total_pendapatan'] := QPetugas.FieldByName('total_pendapatan').AsInteger;
         Item.I['is_aktif'] := QPetugas.FieldByName('is_aktif').AsInteger;
         Item.S['parlok'] := QPetugas.FieldByName('NamaParlok').AsString;
+
         Data.A['petugas'].Add(Item);
         QPetugas.Next;
-        Response.O['data'] := Data;
-        Result := Response.AsJSon();
       end;
-      QPetugas.Close;
+
+      Response.O['data'] := Data;
+      Result := Response.AsJSon();
     finally
       QPetugas.Free;
     end;
@@ -1382,6 +1532,69 @@ begin
       QOldTarif.Close;
     finally
       QOldTarif.Free;
+    end;
+  except
+    on E: Exception do
+      Result := '{"status":0,"msg":"Error server: ' + E.Message.Replace('"', '\"') + '"}';
+  end;
+end;
+
+function TDM.HandleBlockingRegisterJukirWeb(AJson: string): string;
+var
+  Obj, Response, Data, Item: ISuperObject;
+  Query: TUniQuery;
+  NewID : Integer;
+begin
+  Result := '{"status":0,"msg":"Fetch petugas gagal"}';
+  try
+    Obj := SO(AJson);
+    if Obj = nil then Exit;
+
+    Response := SO;
+    Response.I['status'] := 1;
+    Response.S['message'] := 'Old Tarif terkirim';
+
+    Data := SO;
+    Data.O['tarif'] := SA([]);
+
+    Query := TUniQuery.Create(nil);
+    try
+      Query.Connection := UniConnection1;
+      Query.SQL.Text :=
+        'INSERT INTO user_master ' +
+        '(NIK, Nama, NoTelp, Email, Username, Password, IDStatus, IDRole, ' +
+        ' SudahDaftar, TglDaftar, Saldo, SaldoMin, Alamat, Foto) ' +
+        'VALUES ' +
+        '(:nik, :nama, :notelp, :email, :username, :password, 1, :idrole, ' +
+        ' 1, NOW(), 0, 0, :alamat, :foto)';
+      Query.ParamByName('nik').AsString      := Obj.S['nik'];
+      Query.ParamByName('nama').AsString     := Obj.S['nama'];
+      Query.ParamByName('notelp').AsString   := Obj.S['notelp'];
+      Query.ParamByName('email').AsString    := Obj.S['email'];
+      Query.ParamByName('username').AsString := Obj.S['username'];
+      Query.ParamByName('password').AsString := Obj.S['password'];
+      Query.ParamByName('idrole').AsInteger  := Obj.I['idrole'];
+      Query.ParamByName('alamat').AsString   := Obj.S['alamat'];
+      Query.ParamByName('foto').AsString     := Obj.S['foto'];
+
+      Query.ExecSQL;
+
+      // 2. Ambil ID terakhir yang di-generate
+      Query.SQL.Text := 'SELECT LAST_INSERT_ID() AS last_id';
+      Query.Open;
+      NewID := Query.FieldByName('last_id').AsInteger;
+
+      Response := SO;
+      Response.I['status'] := 1;
+      Response.S['message'] := 'Registrasi Berhasil';
+      Data := SO;
+      Data.I['id_user'] := NewID;
+       // Masukkan ID baru ke sini
+      Response.O['data'] := Data;
+      Result := Response.AsJSon();
+      Query.Close;
+    finally
+      Query.Free;
     end;
   except
     on E: Exception do
