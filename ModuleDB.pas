@@ -120,7 +120,7 @@ var
   Obj, Response, Data, Item: ISuperObject;
   Query: TUniQuery;
   role_id, UserID, IDRole: Integer;
-  FotoBase64, vToken, QR: string;
+  FotoBase64, vToken, QR, Logopemb: string;
   // Variabel penampung data dari query utama
   vNama, vNamaShift, vNamaParlok, vJalanParlok, vNamaZona, vNamaArea: string;
   vSaldo, vSaldoMin, vIDZona: Integer;
@@ -342,7 +342,8 @@ begin
       Query.Close;
         Query.SQL.Text :=
           ' SELECT ub.PlatNomor, ub.MerkKendaraan, ub.WarnaKendaraan, ' +
-          ' ut.IDStatus, ub.TglMati, jk.NamaJenKend, ub.QR ' +
+          ' ut.IDStatus, ub.TglMati, jk.NamaJenKend, ub.QR, ub.LinkBJB, ' +
+          ' ub.LinkGopay, ub.LinkOvo, ub.LinkBCA, ub.LinkBRI, ub.LinkmAndiri ' +
           ' FROM user_member ub ' +
           ' LEFT JOIN user_master ut ON ub.IDPelanggan = ut.ID ' +
           ' LEFT JOIN jenis_kendaraan jk ON ub.IDJenKend = jk.ID ' +
@@ -388,6 +389,33 @@ begin
         Item.I['durasi_paket'] := Query.FieldByName('Durasi').AsInteger;
         Item.I['harga_paket'] := Query.FieldByName('Harga').AsInteger;
         Data.A['statspaketlangganan'].Add(Item);
+        Query.Next;
+      end;
+      Query.Close;
+
+      Query.Close;
+      Query.SQL.Text := 'SELECT ID, NamaJenBayar,Foto FROM jenis_pembayaran WHERE ID NOT IN (2, 3)';
+      Query.Open;
+      Data.O['listpembayaran'] := SA([]);
+      while not Query.Eof do
+      begin
+        Item := SO;
+        Item.I['id_pemb'] := Query.FieldByName('ID').AsInteger	;
+        Item.S['namapemb'] := Query.FieldByName('NamaJenBayar').AsString;
+        Logopemb := '';
+          if not Query.FieldByName('Foto').IsNull then
+            begin
+              var FotoStreamLogoPemb := TMemoryStream.Create;
+              try
+                TBlobField(Query.FieldByName('Foto')).SaveToStream(FotoStreamLogoPemb);
+                FotoStreamLogoPemb.Position := 0;
+                Logopemb := TNetEncoding.Base64.EncodeBytesToString(FotoStreamLogoPemb.Memory, FotoStreamLogoPemb.Size);
+              finally
+                FotoStreamLogoPemb.Free;
+            end;
+          end;
+        Item.S['foto_logo'] := Logopemb;
+        Data.A['listpembayaran'].Add(Item);
         Query.Next;
       end;
       Query.Close;

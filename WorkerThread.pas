@@ -65,7 +65,7 @@ type
     function HandleNorek(AJson: String):Boolean;
 
     //web
-//    function HandleRegisterJukirWeb(AJson: String):Boolean;
+    function HandleRegisterJukirWeb(AJson: String):Boolean;
     function HandleUpdateProfileWeb(AJson: String):Boolean;
     function HandleSaveScheduleJukirWeb(AJson: String):Boolean;
     function HandleSaveTarifWeb(AJson: String):Boolean;
@@ -345,8 +345,8 @@ begin
       Result := HandleNorek(Json)
 
     //web
-//    else if CompareText(Path, '/api/web/register/jukir') = 0 then
-//      Result := HandleRegisterJukirWeb(Json)
+    else if CompareText(Path, '/api/web/register/jukir') = 0 then
+      Result := HandleRegisterJukirWeb(Json)
     else if CompareText(Path, '/api/web/updateprofil') = 0 then
       Result := HandleUpdateProfileWeb(Json)
     else if CompareText(Path, '/api/web/addparlok') = 0 then
@@ -576,49 +576,49 @@ begin
 end;
 
 //web
-//function TWorkerThread.HandleRegisterJukirWeb(AJson: String): Boolean;
-//var
-//  Obj: ISuperObject;
-//  Query: TUniQuery;
-//  LPlat: string; // Jika nanti digunakan untuk tabel kendaraan
-//begin
-//  Result := False;
-//  if not EnsureConnected(fConn) then Exit;
-//
-//  Obj := SO(AJson);
-//  if (Obj = nil) then Exit;
-//
-//  Query := TUniQuery.Create(nil);
-//  try
-//    Query.Connection := fConn;
-//    Query.SQL.Text :=
-//      'INSERT INTO user_master ' +
-//      '(NIK, Nama, NoTelp, Email, Username, Password, IDStatus, IDRole, ' +
-//      ' SudahDaftar, TglDaftar, Saldo, SaldoMin, Alamat, Foto) ' +
-//      'VALUES ' +
-//      '(:nik, :nama, :notelp, :email, :username, :password, 1, :idrole, ' +
-//      ' 1, NOW(), 0, 0, :alamat, :foto)';
-//    Query.ParamByName('nik').AsString      := Obj.S['nik'];
-//    Query.ParamByName('nama').AsString     := Obj.S['nama'];
-//    Query.ParamByName('notelp').AsString   := Obj.S['notelp'];
-//    Query.ParamByName('email').AsString    := Obj.S['email'];
-//    Query.ParamByName('username').AsString := Obj.S['username'];
-//    Query.ParamByName('password').AsString := Obj.S['password'];
-//    Query.ParamByName('idrole').AsInteger  := Obj.I['idrole'];
-//    Query.ParamByName('alamat').AsString   := Obj.S['alamat'];
-//    Query.ParamByName('foto').AsString     := Obj.S['foto'];
-//
-//    Query.ExecSQL;
-//    Result := True; // Berhasil jika sampai tahap ini
-//
-//  except
-//    on E: Exception do
-//    begin
-//      Result := False;
-//    end;
-//  end;
-//  Query.Free;
-//end;
+function TWorkerThread.HandleRegisterJukirWeb(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  LPlat: string; // Jika nanti digunakan untuk tabel kendaraan
+begin
+  Result := False;
+  if not EnsureConnected(fConn) then Exit;
+
+  Obj := SO(AJson);
+  if (Obj = nil) then Exit;
+
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn;
+    Query.SQL.Text :=
+      'INSERT INTO user_master ' +
+      '(NIK, Nama, NoTelp, Email, Username, Password, IDStatus, IDRole, ' +
+      ' SudahDaftar, TglDaftar, Saldo, SaldoMin, Alamat, Foto) ' +
+      'VALUES ' +
+      '(:nik, :nama, :notelp, :email, :username, :password, 1, :idrole, ' +
+      ' 1, NOW(), 0, 0, :alamat, :foto)';
+    Query.ParamByName('nik').AsString      := Obj.S['nik'];
+    Query.ParamByName('nama').AsString     := Obj.S['nama'];
+    Query.ParamByName('notelp').AsString   := Obj.S['notelp'];
+    Query.ParamByName('email').AsString    := Obj.S['email'];
+    Query.ParamByName('username').AsString := Obj.S['username'];
+    Query.ParamByName('password').AsString := Obj.S['password'];
+    Query.ParamByName('idrole').AsInteger  := Obj.I['idrole'];
+    Query.ParamByName('alamat').AsString   := Obj.S['alamat'];
+    Query.ParamByName('foto').AsString     := Obj.S['foto'];
+
+    Query.ExecSQL;
+    Result := True; // Berhasil jika sampai tahap ini
+
+  except
+    on E: Exception do
+    begin
+      Result := False;
+    end;
+  end;
+  Query.Free;
+end;
 function TWorkerThread.HandleUpdateProfileWeb(AJson: String): Boolean;
 var
   Obj: ISuperObject;
@@ -912,44 +912,44 @@ begin
           ' VALUES (:nik, :nama, :notelp, :email, :username, :password, 1, :idrole, 1, ' +
           ' NOW(), 0, 0, :alamat, :foto); ';
 
-        Query.ParamByName('nik').AsString      := Obj.S['nik'];
+//        Query.ParamByName('nik').AsString      := Obj.S['nik'];
         Query.ParamByName('nama').AsString     := Obj.S['nama'];
-        Query.ParamByName('notelp').AsString   := Obj.S['notelp'];
+        Query.ParamByName('notelp').AsString   := Obj.S['no_telp'];
         Query.ParamByName('email').AsString    := Obj.S['email'];
         Query.ParamByName('username').AsString := Obj.S['username'];
         Query.ParamByName('password').AsString := Obj.S['password'];
-        Query.ParamByName('idrole').AsInteger  := Obj.I['idrole'];
-        Query.ParamByName('alamat').AsString   := Obj.S['alamat'];
-        Query.ParamByName('foto').AsString     := Obj.S['foto'];
+        Query.ParamByName('idrole').AsInteger  := 3;
+//        Query.ParamByName('alamat').AsString   := Obj.S['alamat'];
+//        Query.ParamByName('foto').AsString     := Obj.S['foto'];
         Query.ExecSQL;
 
-        // --- 2. AMBIL ID BARU ---
-        Query.SQL.Text := 'SELECT LAST_INSERT_ID() AS LastID';
-        Query.Open;
-        IDBaru := Query.FieldByName('LastID').AsInteger;
-        Query.Close;
-
-        // --- 3. GENERATE QR (ISI JSON) ---
-        // Panggil fungsi generator yang sudah kita modifikasi di bawah
-        LStream := GenerateQRToStream(LPlat);
-        try
-          // --- 4. INSERT KE USER_MEMBER ---
-          Query.SQL.Text :=
-            ' INSERT INTO user_member (IDPelanggan, PlatNomor, IDJenKend, ' +
-            ' MerkKendaraan, WarnaKendaraan, TglAktif, TglMati, QR) ' +
-            ' VALUES (:idpel, :plat_nomor, :idjk, :merk, :warna, NOW(), :tgl_mati, :qr); ';
-
-          Query.ParamByName('idpel').AsInteger  := IDBaru;
-          Query.ParamByName('plat_nomor').AsString    := LPlat;
-          Query.ParamByName('idjk').AsInteger   := Obj.I['idjk'];
-          Query.ParamByName('merk').AsString    := Obj.S['merk'];
-          Query.ParamByName('warna').AsString   := Obj.S['warna'];
-          Query.ParamByName('tgl_mati').AsString:= Obj.S['tgl_mati'];
-          Query.ParamByName('qr').LoadFromStream(LStream, ftBlob);
-          Query.ExecSQL;
-        finally
-          LStream.Free;
-        end;
+//        // --- 2. AMBIL ID BARU ---
+//        Query.SQL.Text := 'SELECT LAST_INSERT_ID() AS LastID';
+//        Query.Open;
+//        IDBaru := Query.FieldByName('LastID').AsInteger;
+//        Query.Close;
+//
+//        // --- 3. GENERATE QR (ISI JSON) ---
+//        // Panggil fungsi generator yang sudah kita modifikasi di bawah
+//        LStream := GenerateQRToStream(LPlat);
+//        try
+//          // --- 4. INSERT KE USER_MEMBER ---
+//          Query.SQL.Text :=
+//            ' INSERT INTO user_member (IDPelanggan, PlatNomor, IDJenKend, ' +
+//            ' MerkKendaraan, WarnaKendaraan, TglAktif, TglMati, QR) ' +
+//            ' VALUES (:idpel, :plat_nomor, :idjk, :merk, :warna, NOW(), :tgl_mati, :qr); ';
+//
+//          Query.ParamByName('idpel').AsInteger  := IDBaru;
+//          Query.ParamByName('plat_nomor').AsString    := LPlat;
+//          Query.ParamByName('idjk').AsInteger   := Obj.I['idjk'];
+//          Query.ParamByName('merk').AsString    := Obj.S['merk'];
+//          Query.ParamByName('warna').AsString   := Obj.S['warna'];
+//          Query.ParamByName('tgl_mati').AsString:= Obj.S['tgl_mati'];
+//          Query.ParamByName('qr').LoadFromStream(LStream, ftBlob);
+//          Query.ExecSQL;
+//        finally
+//          LStream.Free;
+//        end;
 
         fConn.Commit;
         Result := True;
