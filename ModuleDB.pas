@@ -119,11 +119,11 @@ function TDM.HandleLogin(AJson: string): string;
 var
   Obj, Response, Data, Item: ISuperObject;
   Query: TUniQuery;
-  role_id, UserID, IDRole: Integer;
+  role_id, UserID, IDRole : Integer;
   FotoBase64, vToken, QR, Logopemb: string;
   // Variabel penampung data dari query utama
   vNama, vNamaShift, vNamaParlok, vJalanParlok, vNamaZona, vNamaArea: string;
-  vSaldo, vSaldoMin, vIDZona: Integer;
+  vSaldo, vSaldoMin, vIDZona, vIDLok: Integer;
   vLatMin, vLatMax, vLngMin, vLngMax, vAlt, vCX, vCY: Double;
   LocalConn: TUniConnection;
 begin
@@ -147,7 +147,7 @@ begin
       'SELECT ' +
       'um.ID as IDUser, um.nama, um.foto, um.saldo, um.saldomin, um.IDRole, ' +
       'ps.NamaShift, us.IDZona, pa.Nama as NamaArea, pl.NamaParlok, ' +
-      'pl.JalanParlok, pl.LatMinArea, pl.LatMaxArea, ' +
+      'pl.ID as IDLok, pl.JalanParlok, pl.LatMinArea, pl.LatMaxArea, ' +
       'pl.LngMinArea, pl.LngMaxArea, pl.AltitudeArea, ' +
       'pl.CenterAreaX, pl.CenterAreaY ' +
       'FROM user_master um ' +
@@ -179,6 +179,7 @@ begin
       vNamaShift  := Query.FieldByName('NamaShift').AsString;
       vIDZona     := Query.FieldByName('IDZona').AsInteger;
       vNamaArea   := Query.FieldByName('NamaArea').AsString;
+      vIDLok      := Query.FieldByName('IDLok').AsInteger;
       vNamaParlok := Query.FieldByName('NamaParlok').AsString;
       vJalanParlok:= Query.FieldByName('JalanParlok').AsString;
       vLatMin     := Query.FieldByName('LatMinArea').AsFloat;
@@ -222,6 +223,7 @@ begin
 
         // Zona
         Data.O['zona'] := SO;
+        Data.O['zona'].I['id_lokasi'] := vIDLok;
         Data.O['zona'].I['id_zona'] := vIDZona;
         Data.O['zona'].S['nama_area'] := vNamaArea;
         Data.O['zona'].S['nama_parlok'] := vNamaParlok;

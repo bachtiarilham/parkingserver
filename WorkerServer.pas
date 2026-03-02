@@ -195,8 +195,10 @@ var
   base64Foto: RawByteString;
   bytes: RawByteString;
   fileName, AJson, LBase64Foto, LFileName, LPlatNomor: string;
-  LJsonObject: TJSONObject;
   LBytes: TBytes;
+  LJsonObject: TJSONObject;
+  LJSONValue: TJSONValue;
+  LPair: TJSONPair;
 
 begin
   Result := HTTP_SUCCESS;
@@ -252,58 +254,64 @@ begin
       else if CompareText('/api/norek', path) = 0 then
         Result := HandleNorek(Ctxt)
       else if path.StartsWith('/api/transaksi') then
-      begin
-      LFileName  := '';
-      // 1. Parse string JSON dari Body Request
-      LJsonObject := TJSONObject.ParseJSONValue(Ctxt.InContent) as TJSONObject;
-      if Assigned(LJsonObject) then
-      begin
-        try
-          // 2. Ambil data foto
-          if LJsonObject.TryGetValue('foto_bukti', LBase64Foto) and (LBase64Foto <> '') then
-          begin
-            try
-              // 3. Decode Base64 ke TBytes (Native Delphi)
-              LBytes := TNetEncoding.Base64.DecodeStringToBytes(LBase64Foto);
-              if Length(LBytes) > 0 then
-              begin
-                // Ambil plat_nomor untuk nama file
-                LJsonObject.TryGetValue('plat_nomor', LPlatNomor);
-                // 4. Susun Nama File
-                LFileName := IncludeTrailingPathDelimiter(PHOTO_BASE_PATH) +
-                              'bukti_' + LPlatNomor + '_' +
-                             FormatDateTime('yyyymmdd_hhnnss', Now) + '.jpg';
-                // 5. Pastikan Folder Ada
-                ForceDirectories(ExtractFilePath(LFileName));
-                // 6. Simpan ke File (Cara paling simpel di Delphi modern)
-                TFile.WriteAllBytes(LFileName, LBytes);
-                LJsonObject.AddPair('path_foto_db', LFileName);
-                LJsonObject.RemovePair('foto_bukti');
-              end;
-            except
-              on E: Exception do LFileName := 'ERROR_DECODE_OR_SAVE';
-            end;
-          end;
-          // 7. Hapus field foto_bukti agar JSON tidak berat
-          // 8. Kirim kembali ke DB atau Response
-          // Anggap DM.respTransaksi menerima (String JSON, String Path)
-//          Ctxt.OutContent := StringToUtf8(DM.respTransaksi(LJsonObject.ToJSON, LFileName));
-//          Ctxt.OutStatus := 200; // Success
-        finally
-//          Ctxt.InContent := StringToUtf8(LJsonObject.ToJSON);
-//          Ctxt.OutContent := TEncoding.UTF8.GetBytes(LJsonObject.ToJSON);
-          Ctxt.InContent := RawByteString(LJsonObject.ToJSON);
-          LJsonObject.Free; // WAJIB Free jika menggunakan TJSONObject manu al
-          Result := HandleTransaksi(Ctxt);
-
-        end;
-      end
-      else
+        Result := HandleTransaksi(Ctxt)
 //      begin
-//        Ctxt.OutStatus := 400; // Bad Request jika JSON tidak valid
-//      end;
-    end
-//      Result := HandleTransaksi(Ctxt)
+//        LFileName := '';
+//        // 1. Parse menggunakan TJSONValue dulu untuk keamanan
+//        LJSONValue := TJSONObject.ParseJSONValue(Ctxt.InContent);
+//
+//        if Assigned(LJSONValue) then
+//        begin
+//          try
+//            // Pastikan ini benar-benar Object
+//            if LJSONValue is TJSONObject then
+//            begin
+//              LJsonObject := TJSONObject(LJSONValue);
+//
+//              // 2. Ambil data foto
+//              if LJsonObject.TryGetValue('foto_bukti', LBase64Foto) and (LBase64Foto <> '') then
+//              begin
+//                try
+//                  LBytes := TNetEncoding.Base64.DecodeStringToBytes(LBase64Foto);
+//                  if Length(LBytes) > 0 then
+//                  begin
+//                    LJsonObject.TryGetValue('plat_nomor', LPlatNomor);
+//                    LFileName := IncludeTrailingPathDelimiter(PHOTO_BASE_PATH) +
+//                                 'bukti_' + LPlatNomor + '_' +
+//                                 FormatDateTime('yyyymmdd_hhnnss', Now) + '.jpg';
+//
+//                    ForceDirectories(ExtractFilePath(LFileName));
+//                    TFile.WriteAllBytes(LFileName, LBytes);
+//
+//                    LJsonObject.AddPair('path_foto_db', LFileName);
+//
+//                    // PERBAIKAN LEAK DISINI:
+//                    // RemovePair hanya melepas hubungan, tidak menghapus memori pair-nya.
+//                    LPair := LJsonObject.RemovePair('foto_bukti');
+//                    if Assigned(LPair) then LPair.Free;
+//                  end;
+//                except
+//                  on E: Exception do LFileName := 'ERROR_DECODE_OR_SAVE';
+//                end;
+//              end;
+//
+//              // Update InContent sebelum Object di-free
+//              Ctxt.InContent := RawByteString(LJsonObject.ToJSON);
+//            end;
+//          finally
+//            // Ini akan membebaskan LJsonObject juga karena LJsonObject := LJSONValue
+//            LJSONValue.Free;
+//          end;
+//
+//          // Panggil Handle diluar blok try-finally JSON untuk menghindari nested issues
+//          Result := HandleTransaksi(Ctxt);
+//        end
+//        else
+//        begin
+//          // Handle jika InContent bukan JSON valid
+//          Result := 400; // Bad Request
+//        end;
+//      end
       else if path.StartsWith('/api') then
         Result := HandleOtherRequest(Ctxt);
     end
@@ -945,26 +953,26 @@ var
 begin
   Ctxt.OutContentType := JSON_CONTENT_TYPE;
 
-  // 1. Ambil mentahan semua header
-  LFullHeaders := Ctxt.InHeaders;
-  // 2. Gunakan fungsi GetHeader (dari unit mormot.net.http)
-  // untuk mencari isi "Authorization" secara otomatis
-  if GetHeader(LFullHeaders, 'Authorization', LAuthValue) then
-  begin
-    vToken := Utf8ToString(LAuthValue);
-    // 3. Buang tulisan 'Bearer ' jika ada
-    if Pos('Bearer ', vToken) = 1 then
-      Delete(vToken, 1, 7);
-    vToken := Trim(vToken);
-  end;
-
-  // 2. Validasi Token
-  if (vToken = '') or (not ValidateToken(vToken, vUname)) then
-  begin
-    Ctxt.OutContent := '{"status":"error", "message":"Sesi habis atau akses ditolak. Silakan login kembali."}';
-    Ctxt.RespStatus := HTTP_UNAUTHORIZED; // 401
-    Exit(HTTP_UNAUTHORIZED);
-  end;
+//  // 1. Ambil mentahan semua header
+//  LFullHeaders := Ctxt.InHeaders;
+//  // 2. Gunakan fungsi GetHeader (dari unit mormot.net.http)
+//  // untuk mencari isi "Authorization" secara otomatis
+//  if GetHeader(LFullHeaders, 'Authorization', LAuthValue) then
+//  begin
+//    vToken := Utf8ToString(LAuthValue);
+//    // 3. Buang tulisan 'Bearer ' jika ada
+//    if Pos('Bearer ', vToken) = 1 then
+//      Delete(vToken, 1, 7);
+//    vToken := Trim(vToken);
+//  end;
+//
+//  // 2. Validasi Token
+//  if (vToken = '') or (not ValidateToken(vToken, vUname)) then
+//  begin
+//    Ctxt.OutContent := '{"status":"error", "message":"Sesi habis atau akses ditolak. Silakan login kembali."}';
+//    Ctxt.RespStatus := HTTP_UNAUTHORIZED; // 401
+//    Exit(HTTP_UNAUTHORIZED);
+//  end;
 
   try
     // Kamu bisa mengirimkan vNIK ke DM jika diperlukan untuk filter data
