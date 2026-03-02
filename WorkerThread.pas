@@ -1132,7 +1132,7 @@ begin
         'END ' +
         'WHERE ID = :id ' +
         // Tambahkan AND dan kondisikan: Hanya cek saldo jika pembayaran tipe 2
-        'AND ( (:id_jen_bayar <> 1) OR (Saldo >= :tarif * 0.45) )';
+        'AND ( (:id_jen_bayar <> 2) OR (Saldo >= :tarif * 0.45) )';
 
       Query.ParamByName('id_jen_bayar').AsInteger := Obj.I['id_jen_bayar'];
       Query.ParamByName('tarif').AsInteger := tarif;
@@ -1165,137 +1165,6 @@ begin
   end;
 end;
 
-
-
-//function TWorkerThread.HandleTransaksi(AJson: String): Boolean;
-//var
-//  Obj: ISuperObject;
-//  Query: TUniQuery;
-//  tarif: Integer;
-//begin
-//    LFileName := '';
-//    // 1. Parse menggunakan TJSONValue dulu untuk keamanan
-//    LJSONValue := TJSONObject.ParseJSONValue(Ctxt.InContent);
-//
-//    if Assigned(LJSONValue) then
-//    begin
-//      try
-//        // Pastikan ini benar-benar Object
-//        if LJSONValue is TJSONObject then
-//        begin
-//          LJsonObject := TJSONObject(LJSONValue);
-//
-//          // 2. Ambil data foto
-//          if LJsonObject.TryGetValue('foto_bukti', LBase64Foto) and (LBase64Foto <> '') then
-//          begin
-//            try
-//              LBytes := TNetEncoding.Base64.DecodeStringToBytes(LBase64Foto);
-//              if Length(LBytes) > 0 then
-//              begin
-//                LJsonObject.TryGetValue('plat_nomor', LPlatNomor);
-//                LFileName := IncludeTrailingPathDelimiter(PHOTO_BASE_PATH) +
-//                             'bukti_' + LPlatNomor + '_' +
-//                             FormatDateTime('yyyymmdd_hhnnss', Now) + '.jpg';
-//
-//                ForceDirectories(ExtractFilePath(LFileName));
-//                TFile.WriteAllBytes(LFileName, LBytes);
-//
-//                LJsonObject.AddPair('path_foto_db', LFileName);
-//
-//                // PERBAIKAN LEAK DISINI:
-//                // RemovePair hanya melepas hubungan, tidak menghapus memori pair-nya.
-//                LPair := LJsonObject.RemovePair('foto_bukti');
-//                if Assigned(LPair) then LPair.Free;
-//              end;
-//            except
-//              on E: Exception do LFileName := 'ERROR_DECODE_OR_SAVE';
-//            end;
-//          end;
-//
-//          // Update InContent sebelum Object di-free
-//          Ctxt.InContent := RawByteString(LJsonObject.ToJSON);
-//        end;
-//      finally
-//        // Ini akan membebaskan LJsonObject juga karena LJsonObject := LJSONValue
-//        LJSONValue.Free;
-//      end;
-//
-//      // Panggil Handle diluar blok try-finally JSON untuk menghindari nested issues
-//      Result := HandleTransaksi(Ctxt);
-//    end
-//    else
-//    begin
-//      // Handle jika InContent bukan JSON valid
-//      Result := 400; // Bad Request
-//    end;
-//  end
-//  else if path.StartsWith('/api') then
-//    Result := HandleOtherRequest(Ctxt);
-//end
-//
-//  begin
-//  Result := false;
-//  if not EnsureConnected(fConn) then Exit;
-//
-//  Obj := SO(AJson);
-//  if Obj = nil then Exit;
-//  Query := TUniQuery.Create(nil);
-//  try
-//    Query.Connection := fConn;
-//    fConn.StartTransaction;
-//    try
-//      tarif := Obj.I['tarif'];
-//      Query.SQL.Text :=
-//        'INSERT INTO parkir_transaksi ' +
-//        '(PlatNomor, Tarif, PendapatanPAD, PendapatanLUB, PendapatanJukir, ' +
-//        'WaktuBayar, IDJukir, IDZona, IDJenBayar, IDJenKend, FotoFileLok) ' +
-//        'VALUES (:plat, :tarif, (:tarif * 0.3), (:tarif * 0.25), (:tarif * 0.45), ' +
-//        ':waktu, :idjukir, :idzona, :jenbayar, :jenkend, :imgpath)';
-//
-//      Query.ParamByName('plat').AsString     := Obj.S['plat_nomor'];
-//      Query.ParamByName('tarif').AsInteger   := tarif;
-//      Query.ParamByName('waktu').AsString    := Obj.S['waktu_bayar'];
-//      Query.ParamByName('idjukir').AsInteger := Obj.I['id_jukir'];
-//      Query.ParamByName('idzona').AsInteger  := Obj.I['id_zona'];
-//      Query.ParamByName('jenbayar').AsInteger:= Obj.I['id_jen_bayar'];
-//      Query.ParamByName('jenkend').AsInteger := Obj.I['id_jen_kend'];
-//      Query.ParamByName('imgpath').AsString  := Obj.S['path_foto_db'];
-//      Query.ExecSQL;
-//
-//      Query.SQL.Clear;
-//      Query.SQL.Text := 'UPDATE user_master SET Saldo = Saldo - :tarif ' +
-//                        'WHERE ID = :id AND Saldo >= :tarif';
-//      Query.ParamByName('tarif').AsInteger := tarif;
-//      Query.ParamByName('id').AsInteger    := Obj.I['id_jukir'];
-//      Query.ExecSQL;
-//
-//      // Cek apakah ada baris yang ter-update (Saldo cukup?)
-//      if Query.RowsAffected > 0 then
-//      begin
-//        fConn.Commit;
-//        Result := True;
-//      end
-//      else
-//      begin
-//        // Saldo tidak cukup atau ID tidak ditemukan
-//        fConn.Rollback;
-//        Result := False;
-//      end;
-//
-//    except
-//      on E: Exception do
-//      begin
-//        if fConn.InTransaction then fConn.Rollback;
-//        // Opsional: LogE(E.Message);
-//        Result := false;
-//      end;
-//    end;
-//
-//  finally
-//    Query.Free;
-//    Obj := nil;
-//  end;
-//end;
 function TWorkerThread.HandleTopUpRequest(AJson: String): Boolean;
 var
   Obj: ISuperObject;
