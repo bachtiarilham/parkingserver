@@ -1141,7 +1141,7 @@ begin
     else
       LQueuePayload := Ctxt.InContent;
 
-    TSynLog.Add.Log(sllInfo, 'CEK JSON: ' + LQueuePayload);
+//    TSynLog.Add.Log(sllInfo, 'CEK JSON: ' + LQueuePayload);
     AddToQueue(Ctxt.Url, LQueuePayload);
     Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
     Ctxt.RespStatus := HTTP_SUCCESS;

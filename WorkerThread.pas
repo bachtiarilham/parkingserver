@@ -1148,7 +1148,7 @@ begin
         ':waktu, :idjukir, :idlokasi, :idzona, :jenbayar, :jenkend, :imgpath)';
 
       LWaktuBayarRaw := Trim(Obj.S['waktu_bayar']);
-      TSynLog.Add.Log(sllInfo, 'CEK waktu bayar: ' + LWaktuBayarRaw);
+//      TSynLog.Add.Log(sllInfo, 'CEK waktu bayar: ' + LWaktuBayarRaw);
       LFormatSettings := TFormatSettings.Create;
       LFormatSettings.ShortDateFormat := 'yyyy-MM-dd';
       LFormatSettings.DateSeparator := '-';
@@ -1176,6 +1176,12 @@ begin
       Query.ParamByName('jenkend').AsInteger  := Obj.I['id_jen_kend'];
       Query.ParamByName('imgpath').AsString   := Obj.S['path_foto_db'];
       Query.ExecSQL;
+
+      if Query.RowsAffected = 0 then
+      begin
+        fConn.Rollback;
+        Exit(False);
+      end;
 
       // Query UPDATE Saldo User
 //      Query.SQL.Text := 'UPDATE user_master SET Saldo = Saldo - :tarif ' +
@@ -1238,11 +1244,12 @@ begin
     Query.Connection := fConn;
     // 1. SIMPAN REQUEST TOP UP KE DB
     Query.SQL.Text :=
-      'INSERT INTO parkir_topup (IDJukir, Jumlah, Status, CreatedAt) ' +
-      'VALUES (:idjukir, :jumlah, :status, NOW())';
-    Query.ParamByName('idjukir').AsInteger := Obj.I['id_user'];
+      'INSERT INTO parkir_topup (IDJukir, IDSCO, Jumlah, Status, CreatedAt) ' +
+      'VALUES (:idjukir, :idsco, :jumlah, :status, NOW())';
+    Query.ParamByName('idjukir').AsInteger  := Obj.I['id_user'];
+    Query.ParamByName('idsco').AsInteger    := Obj.I['id_sco'];
     Query.ParamByName('jumlah').AsInteger   := Obj.I['jumlah'];
-    Query.ParamByName('status').AsString   := 'pending';
+    Query.ParamByName('status').AsString    := 'pending';
     Query.ExecSQL;
     Query.SQL.Text := 'SELECT LAST_INSERT_ID() AS id';
     Query.Open;

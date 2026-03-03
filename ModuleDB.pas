@@ -153,8 +153,8 @@ begin
       'FROM user_master um ' +
       'LEFT JOIN user_schedule us ON um.id = us.IDUser ' +
       'LEFT JOIN parkir_lokasi pl ON us.IDLokasi = pl.ID ' +
-      'LEFT JOIN parkir_shift ps ON us.IDShift = ps.ID ' +
-      'LEFT JOIN parkir_area pa ON us.IDArea = pa.ID ' +
+      'LEFT JOIN parkir_shift ps  ON us.IDShift = ps.ID ' +
+      'LEFT JOIN parkir_area pa   ON us.IDArea = pa.ID ' +
       'WHERE um.Username = :uname ' +
       'AND um.Password = :pass ';
 //      'AND um.IDStatus = 1 ';
@@ -241,6 +241,15 @@ begin
         Data.O['zona'].D['altitude'] := vAlt;
         Data.O['zona'].D['center_x'] := vCX;
         Data.O['zona'].D['center_y'] := vCY;
+
+        // Ambil ID SCO
+        Query.Close;
+        Query.SQL.Text :=
+          'SELECT IDSCO FROM user_hirarki uh WHERE IDJukir = :id ';
+        Query.ParamByName('id').Value := UserID;
+        Query.Open;
+
+        Data.I['idsco'] := Query.FieldByName('IDSCO').AsInteger;
 
         // Stats Jukir
         Query.Close;
@@ -333,6 +342,29 @@ begin
           Item.I['pendapatan_jukir'] := Query.FieldByName('total_pendapatan').AsInteger;
           Item.I['jml_transaksi_jukir'] := Query.FieldByName('jml_transaksi').AsInteger;
           Data.A['reportsco'].Add(Item);
+          Query.Next;
+        end;
+
+        Query.Close;
+        Query.SQL.Text :=
+          ' SELECT pt.ID AS IDRequest, pt.IDJukir, pt.Jumlah, pt.CreatedAt, um.Nama ' +
+          ' FROM parkir_topup pt ' +
+          ' LEFT JOIN user_master um ON pt.IDJukir = um.ID ' +
+          ' WHERE pt.Status = ''pending'' ' +
+          ' AND pt.IDSCO = :pIDSCO ';
+        Query.ParamByName('pIDSCO').Value := UserID;
+        Query.Open;
+
+        Data.O['notifsco'] := SA([]);
+        while not Query.Eof do
+        begin
+          Item := SO;
+          Item.I['id_request']  := Query.FieldByName('IDRequest').AsInteger;
+          Item.I['id_jukir']    := Query.FieldByName('IDJukir').AsInteger;
+          Item.S['nama_jukir']  := Query.FieldByName('Nama').AsString;
+          Item.I['jumlah']      := Query.FieldByName('Jumlah').AsInteger;
+          Item.S['waktu_req']   := Query.FieldByName('CreatedAt').AsString;
+          Data.A['notifsco'].Add(Item);
           Query.Next;
         end;
       end
