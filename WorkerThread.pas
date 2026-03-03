@@ -4,6 +4,7 @@ interface
 
 uses System.Classes, System.NetEncoding, System.IOUtils, System.SysUtils, System.SyncObjs,
   System.DateUtils, System.Generics.Collections, Uni, MySqlUniProvider, SQLServerUniProvider,
+  System.StrUtils,
   mormot.core.base,
   mormot.orm.core,
   mormot.core.log,
@@ -377,6 +378,41 @@ begin
     end;
   end;
   Result := Conn.Connected;
+end;
+function TryParseWaktuBayar(const ARawValue: string; out AValue: TDateTime): Boolean;
+var
+  LValue, LDatePart, LTimePart: string;
+  LParts, LDateParts, LTimeParts: TStringDynArray;
+  LYear, LMonth, LDay, LHour, LMinute, LSecond: Integer;
+begin
+  Result := False;
+  LValue := Trim(ARawValue);
+  if LValue = '' then
+    Exit;
+
+  LParts := SplitString(LValue, ' ');
+  if Length(LParts) <> 2 then
+    Exit;
+
+  LDatePart := Trim(LParts[0]);
+  LTimePart := Trim(LParts[1]);
+
+  LDateParts := SplitString(LDatePart, '-');
+  LTimeParts := SplitString(LTimePart, ':');
+  if (Length(LDateParts) <> 3) or (Length(LTimeParts) <> 3) then
+    Exit;
+
+  LYear := StrToIntDef(LDateParts[0], -1);
+  LMonth := StrToIntDef(LDateParts[1], -1);
+  LDay := StrToIntDef(LDateParts[2], -1);
+  LHour := StrToIntDef(LTimeParts[0], -1);
+  LMinute := StrToIntDef(LTimeParts[1], -1);
+  LSecond := StrToIntDef(LTimeParts[2], -1);
+
+  if not TryEncodeDateTime(LYear, LMonth, LDay, LHour, LMinute, LSecond, 0, AValue) then
+    Exit;
+
+  Result := True;
 end;
 function BuildJWT(const AEmail, APrivateKey: RawUtf8): RawUtf8;
 var
@@ -1119,9 +1155,13 @@ begin
       LFormatSettings.LongTimeFormat := 'HH:nn:ss';
       LFormatSettings.TimeSeparator := ':';
 
-      if not TryStrToDateTime(LWaktuBayarRaw, LWaktuBayar, LFormatSettings) then
+      if not TryParseWaktuBayar(LWaktuBayarRaw, LWaktuBayar) then
       begin
-        if not TryISO8601ToDate(LWaktuBayarRaw, LWaktuBayar, False) then
+        if (LWaktuBayarRaw <> '') and TryISO8601ToDate(LWaktuBayarRaw, LWaktuBayar, False) then
+        begin
+          // parsed as ISO-8601
+        end
+        else
           LWaktuBayar := Now;
       end;
 

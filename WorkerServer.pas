@@ -190,6 +190,7 @@ begin
     if SameText(LFieldName, 'waktu_bayar') then
     begin
       LObj.S['waktu_bayar'] := LFieldValue;
+      LObj.S['waktu'] := LFieldValue;
     end
     else if SameText(LFieldName, 'plat_nomor') then
 //    else if SameText(LFieldName, 'plat_nomor') or SameText(LFieldName, 'waktu_bayar') then
@@ -1127,7 +1128,7 @@ begin
 //    Result := HTTP_SUCCESS;
   try
     // Kamu bisa mengirimkan vNIK ke DM jika diperlukan untuk filter data
-    AddToQueue(Ctxt.Url, Ctxt.InContent);
+//    AddToQueue(Ctxt.Url, Ctxt.InContent);
     if ContainsText(Utf8ToString(Ctxt.InContentType), 'multipart/form-data') then
     begin
       if not ParseTransaksiMultipartToJson(Utf8ToString(Ctxt.InContentType), Ctxt.InContent, LQueuePayload) then
