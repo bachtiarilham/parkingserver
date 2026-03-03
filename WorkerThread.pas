@@ -3,7 +3,7 @@
 interface
 
 uses System.Classes, System.NetEncoding, System.IOUtils, System.SysUtils, System.SyncObjs,
-  System.Generics.Collections, Uni, MySqlUniProvider, SQLServerUniProvider,
+  System.DateUtils, System.Generics.Collections, Uni, MySqlUniProvider, SQLServerUniProvider,
   mormot.core.base,
   mormot.orm.core,
   mormot.core.log,
@@ -92,7 +92,7 @@ type
 
 implementation
 uses WinApi.ActiveX, mormot.db.raw.sqlite3, mormot.core.os, mormot.core.datetime, mormot.core.unicode, mormot.orm.base, mormot.core.rtti,
-  System.DateUtils, config, SuperObject, Data.DB;
+  config, SuperObject, Data.DB;
 
 var
   GFCMProjectId: string = '';
@@ -1052,9 +1052,11 @@ const
 var
   Obj: ISuperObject;
   Query: TUniQuery;
-  LBase64Foto, LPlatNomor, LFileName: string;
+  LBase64Foto, LPlatNomor, LFileName, LWaktuBayarRaw: string;
   LBytes: TBytes;
   tarif: Integer;
+  LWaktuBayar: TDateTime;
+  LFormatSettings: TFormatSettings;
 begin
   Result := False;
 
@@ -1063,32 +1065,32 @@ begin
   if Obj = nil then Exit;
 
   // --- BAGIAN 1: PROSES FOTO ---
-  LBase64Foto := Obj.S['foto_bukti'];
-  if LBase64Foto <> '' then
-  begin
-    try
-      LBytes := TNetEncoding.Base64.DecodeStringToBytes(LBase64Foto);
-      if Length(LBytes) > 0 then
-      begin
-        LPlatNomor := Obj.S['plat_nomor'];
-        // Pastikan PHOTO_BASE_PATH sudah didefinisikan secara global/konstanta
-        LFileName := IncludeTrailingPathDelimiter(PHOTO_BASE_PATH) +
-                     'bukti_' + LPlatNomor + '_' +
-                     FormatDateTime('yyyymmdd_hhnnss', Now) + '.jpg';
-
-        ForceDirectories(ExtractFilePath(LFileName));
-        TFile.WriteAllBytes(LFileName, LBytes);
-
-        // Masukkan path file ke object untuk kebutuhan Query INSERT
-        Obj.S['path_foto_db'] := LFileName;
-
-        // Hapus data base64 agar RAM tidak bengkak
-        Obj.Delete('foto_bukti');
-      end;
-    except
-      on E: Exception do Obj.S['path_foto_db'] := 'ERR_SAVE';
-    end;
-  end;
+//  LBase64Foto := Obj.S['foto_bukti'];
+//  if LBase64Foto <> '' then
+//  begin
+//    try
+//      LBytes := TNetEncoding.Base64.DecodeStringToBytes(LBase64Foto);
+//      if Length(LBytes) > 0 then
+//      begin
+//        LPlatNomor := Obj.S['plat_nomor'];
+//        // Pastikan PHOTO_BASE_PATH sudah didefinisikan secara global/konstanta
+//        LFileName := IncludeTrailingPathDelimiter(PHOTO_BASE_PATH) +
+//                     'bukti_' + LPlatNomor + '_' +
+//                     FormatDateTime('yyyymmdd_hhnnss', Now) + '.jpg';
+//
+//        ForceDirectories(ExtractFilePath(LFileName));
+//        TFile.WriteAllBytes(LFileName, LBytes);
+//
+//        // Masukkan path file ke object untuk kebutuhan Query INSERT
+//        Obj.S['path_foto_db'] := LFileName;
+//
+//        // Hapus data base64 agar RAM tidak bengkak
+//        Obj.Delete('foto_bukti');
+//      end;
+//    except
+//      on E: Exception do Obj.S['path_foto_db'] := 'ERR_SAVE';
+//    end;
+//  end;
 
   // --- BAGIAN 2: PROSES DATABASE ---
   // Pastikan fConn adalah koneksi UniDAC yang sudah didefinisikan di level Thread
@@ -1109,9 +1111,24 @@ begin
         'VALUES (:plat, :tarif, (:tarif * 0.3), (:tarif * 0.25), (:tarif * 0.45), ' +
         ':waktu, :idjukir, :idlokasi, :idzona, :jenbayar, :jenkend, :imgpath)';
 
+      LWaktuBayarRaw := Trim(Obj.S['waktu_bayar']);
+      TSynLog.Add.Log(sllInfo, 'CEK waktu bayar: ' + LWaktuBayarRaw);
+      LFormatSettings := TFormatSettings.Create;
+      LFormatSettings.ShortDateFormat := 'yyyy-MM-dd';
+      LFormatSettings.DateSeparator := '-';
+      LFormatSettings.LongTimeFormat := 'HH:nn:ss';
+      LFormatSettings.TimeSeparator := ':';
+
+      if not TryStrToDateTime(LWaktuBayarRaw, LWaktuBayar, LFormatSettings) then
+      begin
+        if not TryISO8601ToDate(LWaktuBayarRaw, LWaktuBayar, False) then
+          LWaktuBayar := Now;
+      end;
+
       Query.ParamByName('plat').AsString      := Obj.S['plat_nomor'];
       Query.ParamByName('tarif').AsInteger    := tarif;
-      Query.ParamByName('waktu').AsString     := Obj.S['waktu_bayar'];
+//      Query.ParamByName('waktu').AsString     := Obj.S['waktu_bayar'];
+      Query.ParamByName('waktu').AsDateTime   := LWaktuBayar;
       Query.ParamByName('idjukir').AsInteger  := Obj.I['id_jukir'];
       Query.ParamByName('idzona').AsInteger   := Obj.I['id_zona'];
       Query.ParamByName('idlokasi').AsInteger := Obj.I['id_lokasi'];

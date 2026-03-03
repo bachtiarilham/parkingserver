@@ -74,7 +74,151 @@ implementation
 uses mormot.db.raw.sqlite3, mormot.core.os, mormot.core.datetime, mormot.core.text, mormot.core.log,
   mormot.core.rtti, mormot.db.raw.sqlite3.static, mormot.net.server, mormot.net.sock, mormot.crypt.openssl,
   mormot.lib.openssl11,mormot.rest.http.server, mormot.core.unicode, global, config, ModuleDB, SuperObject,
-  System.JSON, System.NetEncoding;
+  System.JSON, System.NetEncoding, System.StrUtils;
+
+function FindRawSequence(const AData, ASeq: RawByteString; AStartPos: Integer = 1): Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  if (AData = '') or (ASeq = '') then
+    Exit;
+
+  if AStartPos < 1 then
+    AStartPos := 1;
+
+  for I := AStartPos to Length(AData) - Length(ASeq) + 1 do
+    if CompareMem(@AData[I], @ASeq[1], Length(ASeq)) then
+      Exit(I);
+end;
+
+function ExtractMultipartFieldValue(const AHeader, AFieldName: string): string;
+var
+  LPos: Integer;
+  LLookup: string;
+begin
+  Result := '';
+  LLookup := LowerCase(AFieldName) + '="';
+  LPos := Pos(LLookup, LowerCase(AHeader));
+  if LPos > 0 then
+  begin
+    Inc(LPos, Length(LLookup));
+    Result := Copy(AHeader, LPos, MaxInt);
+    LPos := Pos('"', Result);
+    if LPos > 0 then
+      SetLength(Result, LPos - 1);
+  end;
+end;
+
+function ParseTransaksiMultipartToJson(const AContentType: string; const ABody: RawUtf8;
+  out AJson: RawUtf8): Boolean;
+const
+  PHOTO_BASE_PATH = 'D:\Photo\Uploads\';
+var
+  LBoundary, LBoundaryTag, LBody, LPart, LHeaders, LContent: RawByteString;
+  LCursor, LPartStart, LPartEnd, LHeaderEnd: Integer;
+  LHeaderText, LFieldName, LFieldValue, LFileName, LPlatNomor: string;
+  LObj: ISuperObject;
+  LFotoBytes: TBytes;
+  LHasFoto: Boolean;
+begin
+  Result := False;
+  AJson := '';
+
+  var LBoundaryPos := Pos('boundary=', LowerCase(AContentType));
+  if LBoundaryPos = 0 then
+    Exit;
+
+  LBoundary := RawByteString(Trim(Copy(AContentType, LBoundaryPos + Length('boundary='), MaxInt)));
+  var LSemicolonPos := Pos(';', string(LBoundary));
+  if LSemicolonPos > 0 then
+    LBoundary := Copy(LBoundary, 1, LSemicolonPos - 1);
+
+  if (Length(LBoundary) > 1) and (LBoundary[1] = '"') and (LBoundary[Length(LBoundary)] = '"') then
+    LBoundary := Copy(LBoundary, 2, Length(LBoundary) - 2);
+
+  LBody := RawByteString(ABody);
+  LBoundaryTag := '--' + LBoundary;
+  LCursor := 1;
+  LObj := SO();
+  LHasFoto := False;
+
+  while True do
+  begin
+    LPartStart := FindRawSequence(LBody, LBoundaryTag, LCursor);
+    if LPartStart = 0 then
+      Break;
+
+    Inc(LPartStart, Length(LBoundaryTag));
+    if Copy(LBody, LPartStart, 2) = '--' then
+      Break;
+    if Copy(LBody, LPartStart, 2) = #13#10 then
+      Inc(LPartStart, 2);
+
+    LPartEnd := FindRawSequence(LBody, #13#10 + LBoundaryTag, LPartStart);
+    if LPartEnd = 0 then
+      Break;
+
+    LPart := Copy(LBody, LPartStart, LPartEnd - LPartStart);
+    LCursor := LPartEnd + 2;
+
+    LHeaderEnd := FindRawSequence(LPart, #13#10#13#10, 1);
+    if LHeaderEnd = 0 then
+      Continue;
+
+    LHeaders := Copy(LPart, 1, LHeaderEnd - 1);
+    LContent := Copy(LPart, LHeaderEnd + 4, MaxInt);
+
+    LHeaderText := string(LHeaders);
+    LFieldName := ExtractMultipartFieldValue(LHeaderText, 'name');
+    if LFieldName = '' then
+      Continue;
+
+    LFileName := ExtractMultipartFieldValue(LHeaderText, 'filename');
+    if LFileName <> '' then
+    begin
+      if SameText(LFieldName, 'foto_bukti') and (Length(LContent) > 0) then
+      begin
+        SetLength(LFotoBytes, Length(LContent));
+        Move(LContent[1], LFotoBytes[0], Length(LContent));
+        LHasFoto := True;
+      end;
+      Continue;
+    end;
+
+    LFieldValue := string(LContent);
+    if SameText(LFieldName, 'waktu_bayar') then
+    begin
+      LObj.S['waktu_bayar'] := LFieldValue;
+    end
+    else if SameText(LFieldName, 'plat_nomor') then
+//    else if SameText(LFieldName, 'plat_nomor') or SameText(LFieldName, 'waktu_bayar') then
+//      LObj.S[LFieldName] := LFieldValue
+    LObj.S['plat_nomor'] := LFieldValue
+    else if SameText(LFieldName, 'tarif') or SameText(LFieldName, 'id_jukir') or
+      SameText(LFieldName, 'id_lokasi') or SameText(LFieldName, 'id_zona') or
+      SameText(LFieldName, 'id_jen_bayar') or SameText(LFieldName, 'id_jen_kend') then
+      LObj.I[LFieldName] := StrToIntDef(Trim(LFieldValue), 0)
+    else
+      LObj.S[LFieldName] := LFieldValue;
+  end;
+
+  if LHasFoto then
+  begin
+    LPlatNomor := LObj.S['plat_nomor'];
+    if LPlatNomor = '' then
+      LPlatNomor := 'unknown';
+
+    LFileName := IncludeTrailingPathDelimiter(PHOTO_BASE_PATH) +
+      'bukti_' + LPlatNomor + '_' + FormatDateTime('yyyymmdd_hhnnss', Now) + '.jpg';
+    ForceDirectories(ExtractFilePath(LFileName));
+    TFile.WriteAllBytes(LFileName, LFotoBytes);
+    LObj.S['path_foto_db'] := LFileName;
+  end;
+
+  AJson := StringToUtf8(LObj.AsJSON);
+  Result := AJson <> '';
+end;
 
 procedure TMyService.HandleApi(Ctxt: TRestServerUriContext);
 begin
@@ -950,6 +1094,7 @@ function TQueueHttpServer.HandleTransaksi(Ctxt: THttpServerRequestAbstract): Car
 var
   vToken, vUname: string;
   LFullHeaders, LAuthValue: RawUtf8;
+  LQueuePayload: RawUtf8;
 begin
   Ctxt.OutContentType := JSON_CONTENT_TYPE;
 
@@ -974,12 +1119,33 @@ begin
 //    Exit(HTTP_UNAUTHORIZED);
 //  end;
 
+//  try
+//    // Kamu bisa mengirimkan vNIK ke DM jika diperlukan untuk filter data
+//    AddToQueue(Ctxt.Url, Ctxt.InContent);
+//    Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
+//    Ctxt.RespStatus := HTTP_SUCCESS;
+//    Result := HTTP_SUCCESS;
   try
     // Kamu bisa mengirimkan vNIK ke DM jika diperlukan untuk filter data
     AddToQueue(Ctxt.Url, Ctxt.InContent);
+    if ContainsText(Utf8ToString(Ctxt.InContentType), 'multipart/form-data') then
+    begin
+      if not ParseTransaksiMultipartToJson(Utf8ToString(Ctxt.InContentType), Ctxt.InContent, LQueuePayload) then
+      begin
+        Ctxt.OutContent := '{"status":"error", "message":"Invalid multipart payload"}';
+        Ctxt.RespStatus := HTTP_BADREQUEST;
+        Exit(HTTP_BADREQUEST);
+      end;
+    end
+    else
+      LQueuePayload := Ctxt.InContent;
+
+    TSynLog.Add.Log(sllInfo, 'CEK JSON: ' + LQueuePayload);
+    AddToQueue(Ctxt.Url, LQueuePayload);
     Ctxt.OutContent := '{"status":"queued","message":"Request added to processing queue"}';
     Ctxt.RespStatus := HTTP_SUCCESS;
     Result := HTTP_SUCCESS;
+
   except
     on E: Exception do
     begin
