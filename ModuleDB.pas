@@ -146,7 +146,7 @@ begin
       Query.SQL.Text :=
       'SELECT ' +
       'um.ID as IDUser, um.nama, um.foto, um.saldo, um.saldomin, um.IDRole, ' +
-      'ps.NamaShift, us.IDZona, pa.Nama as NamaArea, pl.NamaParlok, ' +
+      'um.IDStatus, ps.NamaShift, us.IDZona, pa.Nama as NamaArea, pl.NamaParlok, ' +
       'pl.ID as IDLok, pl.JalanParlok, pl.LatMinArea, pl.LatMaxArea, ' +
       'pl.LngMinArea, pl.LngMaxArea, pl.AltitudeArea, ' +
       'pl.CenterAreaX, pl.CenterAreaY ' +
@@ -156,12 +156,18 @@ begin
       'LEFT JOIN parkir_shift ps ON us.IDShift = ps.ID ' +
       'LEFT JOIN parkir_area pa ON us.IDArea = pa.ID ' +
       'WHERE um.Username = :uname ' +
-      'AND um.Password = :pass ' +
-      'AND um.IDStatus = 1 ';
+      'AND um.Password = :pass ';
+//      'AND um.IDStatus = 1 ';
 
       Query.ParamByName('uname').Value := Obj.S['uname'];
       Query.ParamByName('pass').Value := Obj.S['pass'];
       Query.Open;
+
+      if not Query.FieldByName('IDStatus').AsBoolean then
+      begin
+        Result := '{"status":2,"msg":"Daftar Ulang Terlebih Dahulu"}';
+        Exit;
+      end;
 
       if Query.Eof then
       begin
