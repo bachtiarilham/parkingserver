@@ -222,6 +222,19 @@ begin
   Result := AJson <> '';
 end;
 
+function BuildMultipartJsonResponse(const AJsonPayload: RawUtf8; out AContentType: RawUtf8): RawUtf8;
+var
+  LBoundary: string;
+begin
+  LBoundary := '----ParkServerBoundary' + FormatDateTime('yyyymmddhhnnsszzz', Now);
+  AContentType := StringToUtf8('multipart/form-data; boundary=' + LBoundary);
+  Result := StringToUtf8('--' + LBoundary + #13#10 +
+    'Content-Disposition: form-data; name="payload"' + #13#10 +
+    'Content-Type: application/json; charset=utf-8' + #13#10#13#10) +
+    AJsonPayload +
+    StringToUtf8(#13#10 + '--' + LBoundary + '--' + #13#10);
+end;
+
 procedure TMyService.HandleApi(Ctxt: TRestServerUriContext);
 begin
 
@@ -983,6 +996,9 @@ end;
 //android
 //blocking
 function TQueueHttpServer.HandleBlockingLogin(Ctxt: THttpServerRequestAbstract): Cardinal;
+var
+  LJsonResponse: RawUtf8;
+  LOutContentType: RawUtf8;
 begin
   Ctxt.OutContentType := JSON_CONTENT_TYPE;
 
@@ -991,6 +1007,12 @@ begin
 //                    DateTimeToIso8601Text(Now, 'T', true) + '"}';
 
     Ctxt.OutContent := DM.HandleLogin(Utf8ToString(Ctxt.InContent));
+//    // Request login tetap JSON biasa (uname/pass)
+//    LJsonResponse := StringToUtf8(DM.HandleLogin(Utf8ToString(Ctxt.InContent)));
+//
+//    // Response dikirim sebagai multipart/form-data berisi part JSON
+//    Ctxt.OutContent := BuildMultipartJsonResponse(LJsonResponse, LOutContentType);
+//    Ctxt.OutContentType := LOutContentType;
     Ctxt.RespStatus := HTTP_SUCCESS;
     Result := HTTP_SUCCESS;
   except on E:Exception do

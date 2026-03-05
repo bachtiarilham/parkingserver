@@ -122,7 +122,8 @@ var
   role_id, UserID, IDRole : Integer;
   FotoBase64, vToken, QR, Logopemb: string;
   // Variabel penampung data dari query utama
-  vNama, vNamaShift, vNamaParlok, vJalanParlok, vNamaZona, vNamaArea: string;
+  vNama, vNamaShift, vNamaParlok, vJalanParlok, vNamaZona, vNamaArea,
+    vGopay, vOVO, vBCA, vMandiri, vBRI, vBJB: string;
   vSaldo, vSaldoMin, vIDZona, vIDLok: Integer;
   vLatMin, vLatMax, vLngMin, vLngMax, vAlt, vCX, vCY: Double;
   LocalConn: TUniConnection;
@@ -146,7 +147,9 @@ begin
       Query.SQL.Text :=
       'SELECT ' +
       'um.ID as IDUser, um.nama, um.foto, um.saldo, um.saldomin, um.IDRole, ' +
-      'um.IDStatus, ps.NamaShift, us.IDZona, pa.Nama as NamaArea, pl.NamaParlok, ' +
+      'um.IDStatus, um.LinkGopay, um.LinkOVO, um.LinkBCA, um.LinkMandiri, ' +
+      'um.LinkBRI, um.LinkBJB, ' +
+      'ps.NamaShift, us.IDZona, pa.Nama as NamaArea, pl.NamaParlok, ' +
       'pl.ID as IDLok, pl.JalanParlok, pl.LatMinArea, pl.LatMaxArea, ' +
       'pl.LngMinArea, pl.LngMaxArea, pl.AltitudeArea, ' +
       'pl.CenterAreaX, pl.CenterAreaY ' +
@@ -195,6 +198,13 @@ begin
       vAlt        := Query.FieldByName('AltitudeArea').AsFloat;
       vCX         := Query.FieldByName('CenterAreaX').AsFloat;
       vCY         := Query.FieldByName('CenterAreaY').AsFloat;
+      vGopay      := Query.FieldByName('LinkGopay').AsString;
+      vOVO        := Query.FieldByName('LinkOVO').AsString;
+      vBCA        := Query.FieldByName('LinkBCA').AsString;
+      vMandiri    := Query.FieldByName('LinkMandiri').AsString;
+      vBRI        := Query.FieldByName('LinkBRI').AsString;
+      vBJB        := Query.FieldByName('LinkBJB').AsString;
+
 
       FotoBase64 := '';
       if not Query.FieldByName('foto').IsNull then
@@ -226,6 +236,12 @@ begin
         Data.I['saldomin'] := vSaldoMin;
         Data.I['id_role'] := IDRole;
         Data.S['nama_shift'] := vNamaShift;
+        Data.S['link_gopay'] := vGopay;
+        Data.S['link_ovo'] := vOVO;
+        Data.S['link_bca'] := vBCA;
+        Data.S['link_mandiri'] := vMandiri;
+        Data.S['link_bri'] := vBRI;
+        Data.S['link_bjb'] := vBJB;
 
         // Zona
         Data.O['zona'] := SO;
@@ -383,8 +399,7 @@ begin
       Query.Close;
         Query.SQL.Text :=
           ' SELECT ub.PlatNomor, ub.MerkKendaraan, ub.WarnaKendaraan, ' +
-          ' ut.IDStatus, ub.TglMati, jk.NamaJenKend, ub.QR, ut.LinkBJB, ' +
-          ' ut.LinkGopay, ut.LinkOvo, ut.LinkBCA, ut.LinkBRI, ut.LinkmAndiri ' +
+          ' ut.IDStatus, ub.TglMati, jk.NamaJenKend, ub.QR ' +
           ' FROM user_member ub ' +
           ' LEFT JOIN user_master ut ON ub.IDPelanggan = ut.ID ' +
           ' LEFT JOIN jenis_kendaraan jk ON ub.IDJenKend = jk.ID ' +
@@ -435,7 +450,7 @@ begin
       Query.Close;
 
       Query.Close;
-      Query.SQL.Text := 'SELECT ID, NamaJenBayar,Foto FROM jenis_pembayaran WHERE ID NOT IN (2, 3)';
+      Query.SQL.Text := 'SELECT ID, NamaJenBayar,Foto FROM jenis_pembayaran WHERE ID NOT IN (1, 2, 3)';
       Query.Open;
       Data.O['listpembayaran'] := SA([]);
       while not Query.Eof do
