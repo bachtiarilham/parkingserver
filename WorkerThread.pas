@@ -65,6 +65,7 @@ type
     function HandleTopUpApprove(AJson: String):Boolean;
     function HandleTopUpDecline(AJson: String):Boolean;
     function HandleNorek(AJson: String):Boolean;
+    function HandleDataKendaraan(AJson: String): Boolean;
 
     //web
     function HandleRegisterJukirWeb(AJson: String):Boolean;
@@ -1383,50 +1384,114 @@ var
   Obj, DataNode: ISuperObject;
   Query: TUniQuery;
   i: Integer;
-  JenisBayar, Nomor, ColName : String;
+  JenisBayar, Nomor, ColName: String;
 begin
-  if not EnsureConnected(fConn) then Exit(false);
-  Result := false;
+  if not EnsureConnected(fConn) then Exit(False);
+  Result := False;
   try
     Obj := SO(AJson);
-    if Obj.A['pembayaran'] = nil then Exit;
+    if Obj = nil then Exit;
 
+    // Guard: field id_user harus ada
+    if Obj.I['id_user'] = 0 then Exit;
+
+    // Guard: field pembayaran harus ada dan tidak kosong
+    if (Obj.A['pembayaran'] = nil) or (Obj.A['pembayaran'].Length = 0) then
+    begin
+      // Tidak ada pembayaran, tapi field lain (plat, merk, warna) tetap diproses
+      Result := HandleDataKendaraan(AJson); // << pisah ke fungsi lain
+      Exit;
+    end;
+
+    // Proses setiap item pembayaran
     for i := 0 to Obj.A['pembayaran'].Length - 1 do
-      begin
-        DataNode := Obj.A['pembayaran'].O[i];
-        JenisBayar := DataNode.S['jen_bayar'].ToLower;
-        Nomor := DataNode.S['nomor'];
+    begin
+      DataNode := Obj.A['pembayaran'].O[i];
+      if DataNode = nil then Continue;
 
-      // Mapping JenBayar ke Nama Kolom sesuai image_9d47b5.png
-      if JenisBayar = 'gopay' then ColName := 'LinkGopay'
-      else if JenisBayar = 'ovo' then ColName := 'LinkOvo'
-      else if JenisBayar = 'bca' then ColName := 'LinkBCA'
-      else if JenisBayar = 'bri' then ColName := 'LinkBRI'
+      JenisBayar := Trim(DataNode.S['jen_bayar'].ToLower);
+      Nomor      := Trim(DataNode.S['nomor']);
+
+      // Skip jika jen_bayar atau nomor kosong
+      if (JenisBayar = '') or (Nomor = '') then Continue;
+
+      if JenisBayar = 'gopay'   then ColName := 'LinkGopay'
+      else if JenisBayar = 'ovo'     then ColName := 'LinkOvo'
+      else if JenisBayar = 'bca'     then ColName := 'LinkBCA'
+      else if JenisBayar = 'bri'     then ColName := 'LinkBRI'
       else if JenisBayar = 'mandiri' then ColName := 'LinkMandiri'
-      else if JenisBayar = 'bjb' then ColName := 'LinkBJB'
+      else if JenisBayar = 'bjb'     then ColName := 'LinkBJB'
       else Continue;
+
       Query := TUniQuery.Create(nil);
       try
         Query.Connection := fConn;
-        // Gunakan ON DUPLICATE KEY UPDATE agar bisa Handle Insert & Update sekaligus
         Query.SQL.Text :=
           'INSERT INTO user_master (ID, ' + ColName + ') ' +
           'VALUES (:id, :nomor) ' +
           'ON DUPLICATE KEY UPDATE ' + ColName + ' = VALUES(' + ColName + ')';
-        Query.ParamByName('id').AsInteger := Obj.I['id_user'];
+        Query.ParamByName('id').AsInteger   := Obj.I['id_user'];
         Query.ParamByName('nomor').AsString := Nomor;
         Query.ExecSQL;
-        Result := true;
       finally
         Query.Free;
       end;
     end;
+
+    // Proses data kendaraan jika ada
+    HandleDataKendaraan(AJson);
+
+    Result := True;
   except
     on E: Exception do
     begin
-      // Tambahkan log error di sini jika perlu untuk debugging
-      Result := false;
+      TSynLog.Add.Log(sllError, 'HandleNorek Error: %', [E.Message]);
+      Result := False;
     end;
+  end;
+end;
+
+// Fungsi terpisah untuk handle data kendaraan
+function TWorkerThread.HandleDataKendaraan(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  LPlatNomor, LMerk, LWarna: string;
+  LIDJenKend, LIDUser: Integer;
+begin
+  Result := False;
+  Obj := SO(AJson);
+  if Obj = nil then Exit;
+
+  LIDUser    := Obj.I['id_user'];
+  LPlatNomor := Trim(Obj.S['plat_nomor']);
+  LMerk      := Trim(Obj.S['merk']);
+  LWarna     := Trim(Obj.S['warna']);
+  LIDJenKend := Obj.I['id_jen_kend'];
+
+  if (LPlatNomor = '') and (LMerk = '') and (LWarna = '') then
+    Exit(True);
+
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn;
+    Query.SQL.Text :=
+      'INSERT INTO user_member (IDPelanggan, PlatNomor, MerkKendaraan, WarnaKendaraan, IDJenKend) ' +
+      'VALUES (:id, :plat, :merk, :warna, :jenkend) ' +
+      'ON DUPLICATE KEY UPDATE ' +
+      'PlatNomor = VALUES(PlatNomor), ' +
+      'MerkKendaraan = VALUES(MerkKendaraan), ' +
+      'WarnaKendaraan = VALUES(WarnaKendaraan), ' +
+      'IDJenKend = VALUES(IDJenKend)';
+    Query.ParamByName('id').AsInteger      := LIDUser;
+    Query.ParamByName('plat').AsString     := LPlatNomor;
+    Query.ParamByName('merk').AsString     := LMerk;
+    Query.ParamByName('warna').AsString    := LWarna;
+    Query.ParamByName('jenkend').AsInteger := LIDJenKend;
+    Query.ExecSQL;
+    Result := True;
+  finally
+    Query.Free;
   end;
 end;
 
