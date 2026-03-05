@@ -63,6 +63,7 @@ type
     function HandleFCMToken(AJson: String):Boolean;
     function HandleTopUpRequest(AJson: String):Boolean;
     function HandleTopUpApprove(AJson: String):Boolean;
+    function HandleTopUpDecline(AJson: String):Boolean;
     function HandleNorek(AJson: String):Boolean;
 
     //web
@@ -342,6 +343,8 @@ begin
       Result := HandleTopUpRequest(Json)
     else if CompareText(Path, '/api/topup/approve') = 0 then
       Result := HandleTopUpApprove(Json)
+    else if CompareText(Path, '/api/topup/decline') = 0 then
+      Result := HandleTopUpDecline(Json)
     else if CompareText(Path, '/api/norek') = 0 then
       Result := HandleNorek(Json)
 
@@ -1327,6 +1330,54 @@ begin
     Query.Free;
   end;
 end;
+function TWorkerThread.HandleTopUpDecline(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  LIDRequest, LIDSCO, LIDJukir, LJumlah, Saldo: Integer;
+  LFCMTokenJukir, LNamaSCO: string;
+begin
+  Result := False;
+  Obj := SO(AJson);
+
+  if Obj = nil then Exit;
+
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn;
+    LIDRequest := Obj.I['IDRequest'];
+    LIDSCO     := Obj.I['IDSCO'];
+    LIDJukir   := Obj.I['IDJukir'];
+
+    // 1. UPDATE STATUS REQUEST → ditolak
+    Query.SQL.Text :=
+      'UPDATE parkir_topup SET Status = :status, ApprovedAt = NOW() ' +
+      'WHERE ID = :idrequest';
+    Query.ParamByName('status').AsString    := 'ditolak';
+    Query.ParamByName('idrequest').AsInteger := LIDRequest;
+    Query.ExecSQL;
+    // 2. AMBIL FCM TOKEN JUKIR untuk notifikasi balik
+    Query.SQL.Text := 'SELECT FCMToken,Saldo FROM user_master WHERE ID = :id LIMIT 1';
+    Query.ParamByName('id').AsInteger := LIDJukir;
+    Query.Open;
+    LFCMTokenJukir := Query.FieldByName('FCMToken').AsString;
+    Saldo := Query.FieldByName('Saldo').AsInteger;
+    Query.Close;
+    // 4. KIRIM NOTIFIKASI BALIK KE JUKIR
+    if LFCMTokenJukir <> '' then
+      SendToToken(
+        LFCMTokenJukir,
+        'Top Up Ditolak',
+        '',
+        0, // ANominal
+        Saldo,
+        'topup_decline'
+      );
+    Result := True;
+  finally
+    Query.Free;
+  end;
+end;
 function TWorkerThread.HandleNorek(AJson: String): Boolean;
 var
   Obj, DataNode: ISuperObject;
@@ -1359,7 +1410,7 @@ begin
         Query.Connection := fConn;
         // Gunakan ON DUPLICATE KEY UPDATE agar bisa Handle Insert & Update sekaligus
         Query.SQL.Text :=
-          'INSERT INTO user_member (IDPelanggan, ' + ColName + ') ' +
+          'INSERT INTO user_master (ID, ' + ColName + ') ' +
           'VALUES (:id, :nomor) ' +
           'ON DUPLICATE KEY UPDATE ' + ColName + ' = VALUES(' + ColName + ')';
         Query.ParamByName('id').AsInteger := Obj.I['id_user'];

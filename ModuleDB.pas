@@ -295,8 +295,8 @@ begin
         Data.I['id'] := UserID;
         Data.S['nama'] := vNama;
         Data.S['foto'] := FotoBase64;
-        Data.I['saldo'] := 0;
-        Data.I['saldomin'] := 0;
+        Data.I['saldo'] := vSaldo;
+        Data.I['saldomin'] := vSaldoMin;
         Data.I['id_role'] := IDRole;
         Data.S['nama_shift'] := '';
 
@@ -345,6 +345,7 @@ begin
           Query.Next;
         end;
 
+        //ambil data notif
         Query.Close;
         Query.SQL.Text :=
           ' SELECT pt.ID AS IDRequest, pt.IDJukir, pt.Jumlah, pt.CreatedAt, um.Nama ' +
@@ -382,8 +383,8 @@ begin
       Query.Close;
         Query.SQL.Text :=
           ' SELECT ub.PlatNomor, ub.MerkKendaraan, ub.WarnaKendaraan, ' +
-          ' ut.IDStatus, ub.TglMati, jk.NamaJenKend, ub.QR, ub.LinkBJB, ' +
-          ' ub.LinkGopay, ub.LinkOvo, ub.LinkBCA, ub.LinkBRI, ub.LinkmAndiri ' +
+          ' ut.IDStatus, ub.TglMati, jk.NamaJenKend, ub.QR, ut.LinkBJB, ' +
+          ' ut.LinkGopay, ut.LinkOvo, ut.LinkBCA, ut.LinkBRI, ut.LinkmAndiri ' +
           ' FROM user_member ub ' +
           ' LEFT JOIN user_master ut ON ub.IDPelanggan = ut.ID ' +
           ' LEFT JOIN jenis_kendaraan jk ON ub.IDJenKend = jk.ID ' +
@@ -495,33 +496,39 @@ begin
       Query.ParamByName('topup').AsInteger  := topup;
       Query.ParamByName('iduser').AsInteger := iduser;
       Query.ExecSQL;
+
+      Query.Close;
+      Query.SQL.Text :=
+        'INSERT INTO parkir_topup (IDSCO, IDJUkir, MetodeBayar, Status, Jumlah, CreatedAt) ' +
+        'VALUES (:idsco, :idjukir, :metode, :status, :jumlah, :waktu)';
+      Query.ParamByName('idsco').AsInteger := Obj.I['id_sco'];
+      Query.ParamByName('idjukir').AsInteger := iduser;
+      Query.ParamByName('metode').AsString := Obj.S['metode'];
+      Query.ParamByName('status').AsString := 'berhasil';
+      Query.ParamByName('waktu').AsString := Obj.S['waktubayar'];
+      Query.ParamByName('jumlah').AsInteger := topup;
+      Query.ExecSQL;
+
+      Query.SQL.Text := 'SELECT FCMToken, Saldo FROM user_master WHERE ID = :id';
+      Query.ParamByName('id').AsInteger := iduser;
+      Query.Open;
+      LFCMToken  := Query.FieldByName('FCMToken').AsString;
+      LSaldoAkhir := Query.FieldByName('Saldo').AsInteger;
+
+      // Kirim FCM
+      if LFCMToken <> '' then
+        SendToToken(LFCMToken, 'Top Up Berhasil',
+          'Saldo kamu bertambah Rp ' + FormatFloat('#,##0', topup),
+          topup, LSaldoAkhir,'topup_result');
+
+      ResObj := SO;
+      ResObj.I['status'] := 1;
+      ResObj.S['message'] := 'TopUp Berhasil';
+      Result := ResObj.AsJSON;
+
     finally
       Query.Free;  // <-- free dulu sebelum query berikutnya
     end;
-
-    // Query 2: SELECT FCMToken dan Saldo terbaru
-    QueryFCM := TUniQuery.Create(nil);
-    try
-      QueryFCM.Connection := UniConnection1;
-      QueryFCM.SQL.Text := 'SELECT FCMToken, Saldo FROM user_master WHERE ID = :id';
-      QueryFCM.ParamByName('id').AsInteger := iduser;
-      QueryFCM.Open;
-      LFCMToken  := QueryFCM.FieldByName('FCMToken').AsString;
-      LSaldoAkhir := QueryFCM.FieldByName('Saldo').AsInteger;
-    finally
-      QueryFCM.Free;
-    end;
-
-    // Kirim FCM
-    if LFCMToken <> '' then
-      SendToToken(LFCMToken, 'Top Up Berhasil',
-        'Saldo kamu bertambah Rp ' + FormatFloat('#,##0', topup),
-        topup, LSaldoAkhir,'topup_result');
-
-    ResObj := SO;
-    ResObj.I['status'] := 1;
-    ResObj.S['message'] := 'TopUp Berhasil';
-    Result := ResObj.AsJSON;
 
   except
     on E: Exception do
