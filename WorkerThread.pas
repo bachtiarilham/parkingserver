@@ -66,6 +66,7 @@ type
     function HandleTopUpDecline(AJson: String):Boolean;
     function HandleNorek(AJson: String):Boolean;
     function HandleDataKendaraan(AJson: String): Boolean;
+    function HandleTurnOff(AJson: String): Boolean;
 
     //web
     function HandleRegisterJukirWeb(AJson: String):Boolean;
@@ -348,6 +349,8 @@ begin
       Result := HandleTopUpDecline(Json)
     else if CompareText(Path, '/api/norek') = 0 then
       Result := HandleNorek(Json)
+    else if CompareText(Path, '/api/turnoff') = 0 then
+      Result := HandleTurnOff(Json)
 
     //web
     else if CompareText(Path, '/api/web/register/jukir') = 0 then
@@ -1104,6 +1107,8 @@ begin
   Obj := SO(AJson);
   if Obj = nil then Exit;
 
+
+
   // --- BAGIAN 1: PROSES FOTO ---
 //  LBase64Foto := Obj.S['foto_bukti'];
 //  if LBase64Foto <> '' then
@@ -1135,6 +1140,8 @@ begin
   // --- BAGIAN 2: PROSES DATABASE ---
   // Pastikan fConn adalah koneksi UniDAC yang sudah didefinisikan di level Thread
   if not EnsureConnected(fConn) then Exit;
+
+
 
   Query := TUniQuery.Create(nil);
   try
@@ -1490,6 +1497,55 @@ begin
     Query.ParamByName('jenkend').AsInteger := LIDJenKend;
     Query.ExecSQL;
     Result := True;
+  finally
+    Query.Free;
+  end;
+end;
+
+function TWorkerThread.HandleTurnOff(AJson: String): Boolean;
+var
+  Obj: ISuperObject;
+  Query: TUniQuery;
+  vCommand: string;
+begin
+  Result := False;
+  Obj := SO(AJson);
+  if (Obj = nil) then Exit;
+
+  vCommand := Obj.S['command'];
+  Query := TUniQuery.Create(nil);
+  try
+    Query.Connection := fConn; // Hubungkan koneksi di awal
+
+    // 1. Logika untuk Turn Off LOKASI TERTENTU
+    if vCommand = 'turn_off_lokasi' then
+    begin
+      Query.SQL.Text := 'UPDATE parkir_lokasi SET StatusAktif = 0 WHERE ID = :id';
+      Query.ParamByName('id').AsString := Obj.S['id_lokasi'];
+      Query.ExecSQL;
+      Result := True;
+    end
+
+    // 2. Logika untuk Turn Off SELURUH SISTEM
+    else if vCommand = 'turn_off_system' then
+    begin
+      Query.SQL.Text := 'UPDATE user_master SET SudahPutusKontrak = 1';
+      // Hati-hati: Query ini akan mengubah SEMUA data di user_master
+      // karena tidak ada klausa WHERE.
+      Query.ExecSQL;
+      Result := True;
+    end
+
+    // 3. Logika untuk Turn on SELURUH SISTEM
+    else if vCommand = 'turn_on_system' then
+    begin
+      Query.SQL.Text := 'UPDATE user_master SET SudahPutusKontrak = 0';
+      // Hati-hati: Query ini akan mengubah SEMUA data di user_master
+      // karena tidak ada klausa WHERE.
+      Query.ExecSQL;
+      Result := True;
+    end;
+
   finally
     Query.Free;
   end;

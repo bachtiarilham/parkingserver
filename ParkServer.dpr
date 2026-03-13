@@ -10,6 +10,7 @@ uses
   System.Contnrs,
   System.Classes,
   Winapi.Windows,
+  System.Win.ComObj,
   WinApi.ActiveX,
   Config in 'Config.pas',
   WorkerThread in 'WorkerThread.pas',
@@ -56,6 +57,53 @@ begin
   end;
 end;
 
+function GetDriveSerialNumber: string;
+var
+  WMIService, WMIObjects, WMIObject: OleVariant;
+  Enum: IEnumVariant;
+  Value: LongWord;
+begin
+  Result := '';
+  try
+    CoInitialize(nil);
+    try
+      WMIService := CreateOleObject('WbemScripting.SWbemLocator');
+      // Ganti dari:
+      // WMIService.ConnectServer('.', 'root\cimv2')
+      // Jadi:
+      WMIObjects := WMIService
+        .ConnectServer('localhost', 'root\cimv2')  // <-- ini yang error
+        .ExecQuery('SELECT SerialNumber FROM Win32_PhysicalMedia');
+
+      // Fix: pisah jadi 2 baris
+      var LLocator: OleVariant;
+      LLocator := CreateOleObject('WbemScripting.SWbemLocator');
+      WMIService := LLocator.ConnectServer('localhost', 'root\cimv2');
+      WMIObjects := WMIService.ExecQuery('SELECT SerialNumber FROM Win32_PhysicalMedia');
+
+      Enum := IEnumVariant(IUnknown(WMIObjects._NewEnum));
+      if Enum.Next(1, WMIObject, Value) = S_OK then
+        Result := Trim(String(WMIObject.SerialNumber));
+    finally
+      CoUninitialize;
+    end;
+  except
+    on E: Exception do Result := '';
+  end;
+end;
+
+function IsHardwareMatch: Boolean;
+var
+  AllowedID, CurrentID: string;
+begin
+  AllowedID := 'ZN164WXJ'; // Ganti dengan hasil wmic diskdrive...
+//  AllowedID := 'ZN164WXA';
+  // Fungsi GetDriveSerialNumber yang kita bahas sebelumnya harus ada di unit atau di atas ini
+  CurrentID := Trim(GetDriveSerialNumber);
+
+  Result := (CurrentID = AllowedID);
+end;
+
 var
   Server: TQueueHttpServer;
   ConsoleWindowHandle: HWND;
@@ -76,6 +124,11 @@ begin
   // Check apakah aplikasi sedang jalan
   if GetLastError = ERROR_ALREADY_EXISTS then
     System.Exit;
+
+  if not IsHardwareMatch then begin
+     WinApi.Windows.MessageBox(0, 'Hardware tidak terdaftar. Server tidak dapat dijalankan di komputer ini.', 'Security Error', MB_ICONERROR);
+     System.Exit;
+  end;
 
   ReportMemoryLeaksOnShutdown := true;
   DisableQuickEditRuntime;

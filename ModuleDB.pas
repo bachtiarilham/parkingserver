@@ -126,6 +126,7 @@ var
     vGopay, vOVO, vBCA, vMandiri, vBRI, vBJB: string;
   vSaldo, vSaldoMin, vIDZona, vIDLok: Integer;
   vLatMin, vLatMax, vLngMin, vLngMax, vAlt, vCX, vCY: Double;
+  vStatsAktif: Boolean;
   LocalConn: TUniConnection;
 begin
   Result := '{"status":0,"msg":"Login gagal"}';
@@ -148,11 +149,11 @@ begin
       'SELECT ' +
       'um.ID as IDUser, um.nama, um.foto, um.saldo, um.saldomin, um.IDRole, ' +
       'um.IDStatus, um.LinkGopay, um.LinkOVO, um.LinkBCA, um.LinkMandiri, ' +
-      'um.LinkBRI, um.LinkBJB, ' +
+      'um.SudahPutusKontrak, um.LinkBRI, um.LinkBJB, ' +
       'ps.NamaShift, us.IDZona, pa.Nama as NamaArea, pl.NamaParlok, ' +
       'pl.ID as IDLok, pl.JalanParlok, pl.LatMinArea, pl.LatMaxArea, ' +
       'pl.LngMinArea, pl.LngMaxArea, pl.AltitudeArea, ' +
-      'pl.CenterAreaX, pl.CenterAreaY ' +
+      'pl.CenterAreaX, pl.CenterAreaY, pl.StatusAktif ' +
       'FROM user_master um ' +
       'LEFT JOIN user_schedule us ON um.id = us.IDUser ' +
       'LEFT JOIN parkir_lokasi pl ON us.IDLokasi = pl.ID ' +
@@ -166,22 +167,32 @@ begin
       Query.ParamByName('pass').Value := Obj.S['pass'];
       Query.Open;
 
-      if not Query.FieldByName('IDStatus').AsBoolean then
-      begin
-        Result := '{"status":2,"msg":"Daftar Ulang Terlebih Dahulu"}';
-        Exit;
-      end;
-
       if Query.Eof then
+        begin
+          Result := '{"status":0,"msg":"Username atau password salah"}';
+          Exit;
+        end;
+
+      IDRole      := Query.FieldByName('IDRole').AsInteger;
+      if idRole <> 6 then
       begin
-        Result := '{"status":0,"msg":"Username atau password salah"}';
-        Exit;
+        if Query.FieldByName('SudahPutusKontrak').AsBoolean then
+        begin
+          Result := '{"status":3,"msg":"Kontrak dengan pihak pengembang telah berakhir"}';
+          Exit;
+        end;
+
+        if not Query.FieldByName('IDStatus').AsBoolean then
+        begin
+          Result := '{"status":2,"msg":"Daftar Ulang Terlebih Dahulu"}';
+          Exit;
+        end;
+
       end;
 
       // PINDAHKAN DATA KE VARIABEL LOKAL
       vToken      := GenerateToken(Obj.S['uname']);
       UserID      := Query.FieldByName('IDUser').AsInteger;
-      IDRole      := Query.FieldByName('IDRole').AsInteger;
       vNama       := Query.FieldByName('nama').AsString;
       vSaldo      := Query.FieldByName('saldo').AsInteger;
       vSaldoMin   := Query.FieldByName('saldomin').AsInteger;
@@ -204,6 +215,7 @@ begin
       vMandiri    := Query.FieldByName('LinkMandiri').AsString;
       vBRI        := Query.FieldByName('LinkBRI').AsString;
       vBJB        := Query.FieldByName('LinkBJB').AsString;
+      vStatsAktif := Query.FieldByName('StatusAktif').AsBoolean;
 
 
       FotoBase64 := '';
@@ -242,6 +254,7 @@ begin
         Data.S['link_mandiri'] := vMandiri;
         Data.S['link_bri'] := vBRI;
         Data.S['link_bjb'] := vBJB;
+        Data.B['status_aktif_lokasi'] := vStatsAktif;
 
         // Zona
         Data.O['zona'] := SO;
@@ -386,96 +399,130 @@ begin
         end;
       end
       else if IDRole = 3 then // PELANGGAN
+        begin
+          Data.I['id'] := UserID;
+          Data.S['nama'] := vNama;
+          Data.S['foto'] := FotoBase64;
+          Data.I['saldo'] := 0;
+          Data.I['saldomin'] := 0;
+          Data.I['id_role'] := IDRole;
+          Data.S['nama_shift'] := '';
+
+
+        Query.Close;
+          Query.SQL.Text :=
+            ' SELECT ub.PlatNomor, ub.MerkKendaraan, ub.WarnaKendaraan, ' +
+            ' ut.IDStatus, ub.TglMati, jk.NamaJenKend, ub.QR ' +
+            ' FROM user_member ub ' +
+            ' LEFT JOIN user_master ut ON ub.IDPelanggan = ut.ID ' +
+            ' LEFT JOIN jenis_kendaraan jk ON ub.IDJenKend = jk.ID ' +
+            ' WHERE ub.IDPelanggan = :id ';
+          Query.ParamByName('id').Value := UserID;
+          Query.Open;
+
+          QR := '';
+          if not Query.FieldByName('QR').IsNull then
+          begin
+            var QRStream := TMemoryStream.Create;
+            try
+              TBlobField(Query.FieldByName('QR')).SaveToStream(QRStream);
+              QRStream.Position := 0;
+              QR := TNetEncoding.Base64.EncodeBytesToString(QRStream.Memory, QRStream.Size);
+
+            finally
+              QRStream.Free;
+            end;
+          end;
+
+          Data.O['statspelanggan'] := SO;
+          if not Query.Eof then
+          begin
+            Data.O['statspelanggan'].S['plat_nomor'] := Query.FieldByName('PlatNomor').AsString	;
+            Data.O['statspelanggan'].S['merk_kend'] := Query.FieldByName('MerkKendaraan').AsString;
+            Data.O['statspelanggan'].S['warna_kend'] := Query.FieldByName('WarnaKendaraan').AsString;
+            Data.O['statspelanggan'].B['id_status'] := Query.FieldByName('IDStatus').AsBoolean;
+            Data.O['statspelanggan'].S['nama_jenkend'] := Query.FieldByName('NamaJenKend').AsString;
+            Data.O['statspelanggan'].S['tgl_mati'] := Query.FieldByName('TglMati').AsString;
+            Data.O['statspelanggan'].S['qr'] := QR;
+          end;
+
+        Query.Close;
+        Query.SQL.Text := ' SELECT * FROM parkir_paket_langganan ';
+        Query.Open;
+        Data.O['statspaketlangganan'] := SA([]);
+        while not Query.Eof do
+        begin
+          Item := SO;
+          Item.I['id_paket'] := Query.FieldByName('ID').AsInteger	;
+          Item.S['nama_paket'] := Query.FieldByName('Nama').AsString;
+          Item.I['durasi_paket'] := Query.FieldByName('Durasi').AsInteger;
+          Item.I['harga_paket'] := Query.FieldByName('Harga').AsInteger;
+          Data.A['statspaketlangganan'].Add(Item);
+          Query.Next;
+        end;
+        Query.Close;
+
+        Query.Close;
+        Query.SQL.Text := 'SELECT ID, NamaJenBayar,Foto FROM jenis_pembayaran WHERE ID NOT IN (1, 2, 3)';
+        Query.Open;
+        Data.O['listpembayaran'] := SA([]);
+        while not Query.Eof do
+        begin
+          Item := SO;
+          Item.I['id_pemb'] := Query.FieldByName('ID').AsInteger	;
+          Item.S['namapemb'] := Query.FieldByName('NamaJenBayar').AsString;
+          Logopemb := '';
+            if not Query.FieldByName('Foto').IsNull then
+              begin
+                var FotoStreamLogoPemb := TMemoryStream.Create;
+                try
+                  TBlobField(Query.FieldByName('Foto')).SaveToStream(FotoStreamLogoPemb);
+                  FotoStreamLogoPemb.Position := 0;
+                  Logopemb := TNetEncoding.Base64.EncodeBytesToString(FotoStreamLogoPemb.Memory, FotoStreamLogoPemb.Size);
+                finally
+                  FotoStreamLogoPemb.Free;
+              end;
+            end;
+          Item.S['foto_logo'] := Logopemb;
+          Data.A['listpembayaran'].Add(Item);
+          Query.Next;
+        end;
+      end
+      else if IDRole = 6 then // Dev
       begin
         Data.I['id'] := UserID;
         Data.S['nama'] := vNama;
-        Data.S['foto'] := FotoBase64;
+        Data.S['foto'] := '0';
         Data.I['saldo'] := 0;
         Data.I['saldomin'] := 0;
         Data.I['id_role'] := IDRole;
         Data.S['nama_shift'] := '';
-      end;
 
-      Query.Close;
+        // PINDAHKAN QUERY KE DALAM BLOK ROLE 6
+        Query.Close;
         Query.SQL.Text :=
-          ' SELECT ub.PlatNomor, ub.MerkKendaraan, ub.WarnaKendaraan, ' +
-          ' ut.IDStatus, ub.TglMati, jk.NamaJenKend, ub.QR ' +
-          ' FROM user_member ub ' +
-          ' LEFT JOIN user_master ut ON ub.IDPelanggan = ut.ID ' +
-          ' LEFT JOIN jenis_kendaraan jk ON ub.IDJenKend = jk.ID ' +
-          ' WHERE ub.IDPelanggan = :id ';
-        Query.ParamByName('id').Value := UserID;
+          ' SELECT pl.ID, pl.NamaParlok, COUNT(pt.ID) AS JumlahKlik ' +
+          ' FROM parkir_lokasi pl ' +
+          ' LEFT JOIN parkir_transaksi pt ON pl.ID = pt.IDLokasi ' +
+          ' GROUP BY pl.ID, pl.NamaParlok ' +
+          ' ORDER BY pl.NamaParlok ASC ';
         Query.Open;
 
-        QR := '';
-        if not Query.FieldByName('QR').IsNull then
+        Data.O['lokasi_list'] := SA([]); // Inisialisasi array kosong
+
+        while not Query.Eof do
         begin
-          var QRStream := TMemoryStream.Create;
-          try
-            TBlobField(Query.FieldByName('QR')).SaveToStream(QRStream);
-            QRStream.Position := 0;
-            QR := TNetEncoding.Base64.EncodeBytesToString(QRStream.Memory, QRStream.Size);
+          Item := SO;
+          Item.I['id_lokasi'] := Query.FieldByName('ID').AsInteger;
+          Item.S['nama_lokasi'] := Query.FieldByName('NamaParlok').AsString;
+          Item.I['jumlah_klik'] := Query.FieldByName('JumlahKlik').AsInteger;
 
-          finally
-            QRStream.Free;
-          end;
+          Data.A['lokasi_list'].Add(Item);
+          Query.Next;
         end;
+      end; // Akhir dari else if IDRole = 6
 
-        Data.O['statspelanggan'] := SO;
-        if not Query.Eof then
-        begin
-          Data.O['statspelanggan'].S['plat_nomor'] := Query.FieldByName('PlatNomor').AsString	;
-          Data.O['statspelanggan'].S['merk_kend'] := Query.FieldByName('MerkKendaraan').AsString;
-          Data.O['statspelanggan'].S['warna_kend'] := Query.FieldByName('WarnaKendaraan').AsString;
-          Data.O['statspelanggan'].B['id_status'] := Query.FieldByName('IDStatus').AsBoolean;
-          Data.O['statspelanggan'].S['nama_jenkend'] := Query.FieldByName('NamaJenKend').AsString;
-          Data.O['statspelanggan'].S['tgl_mati'] := Query.FieldByName('TglMati').AsString;
-          Data.O['statspelanggan'].S['qr'] := QR;
-        end;
-
-      Query.Close;
-      Query.SQL.Text := ' SELECT * FROM parkir_paket_langganan ';
-      Query.Open;
-      Data.O['statspaketlangganan'] := SA([]);
-      while not Query.Eof do
-      begin
-        Item := SO;
-        Item.I['id_paket'] := Query.FieldByName('ID').AsInteger	;
-        Item.S['nama_paket'] := Query.FieldByName('Nama').AsString;
-        Item.I['durasi_paket'] := Query.FieldByName('Durasi').AsInteger;
-        Item.I['harga_paket'] := Query.FieldByName('Harga').AsInteger;
-        Data.A['statspaketlangganan'].Add(Item);
-        Query.Next;
-      end;
-      Query.Close;
-
-      Query.Close;
-      Query.SQL.Text := 'SELECT ID, NamaJenBayar,Foto FROM jenis_pembayaran WHERE ID NOT IN (1, 2, 3)';
-      Query.Open;
-      Data.O['listpembayaran'] := SA([]);
-      while not Query.Eof do
-      begin
-        Item := SO;
-        Item.I['id_pemb'] := Query.FieldByName('ID').AsInteger	;
-        Item.S['namapemb'] := Query.FieldByName('NamaJenBayar').AsString;
-        Logopemb := '';
-          if not Query.FieldByName('Foto').IsNull then
-            begin
-              var FotoStreamLogoPemb := TMemoryStream.Create;
-              try
-                TBlobField(Query.FieldByName('Foto')).SaveToStream(FotoStreamLogoPemb);
-                FotoStreamLogoPemb.Position := 0;
-                Logopemb := TNetEncoding.Base64.EncodeBytesToString(FotoStreamLogoPemb.Memory, FotoStreamLogoPemb.Size);
-              finally
-                FotoStreamLogoPemb.Free;
-            end;
-          end;
-        Item.S['foto_logo'] := Logopemb;
-        Data.A['listpembayaran'].Add(Item);
-        Query.Next;
-      end;
-      Query.Close;
-
+      // Pastikan pengembalian response ada di paling bawah setelah semua if selesai
       Response.O['data'] := Data;
       Result := Response.AsJSon();
     finally
